@@ -44,15 +44,18 @@ TypeScript editors) anywhere static files are served and reference it with
 
 Publishing checklist for maintainers: the `package.json` at the repo root is
 publish-ready (`files` ships `src/` only; `exports` maps the type
-definitions). Release needs an npm account with 2FA, a `git init` + GitHub
-repository for the `repository` field, and `npm publish`. Auth works best via
-a granular access token (npmjs.com → Access Tokens): permission **Read and
-write**, packages **All packages** (or `owl-view`), expiry 30 days — granular
-tokens bypass the login OTP entirely. Configure it once with
-`npm config set //registry.npmjs.org/:_authToken=<token>` and publish against
-the official registry (`npm publish --registry=https://registry.npmjs.org`;
-mirror registries do not serve auth). Version the package in lockstep with
-the IR schema matrix below (0.1.x targets schema 1).
+definitions). Release is tag-driven: bump `version`, update the CHANGELOG,
+push `v0.x.y` and `.github/workflows/publish.yml` smoke-checks the build,
+publishes via npm **trusted publishing** (OIDC — no tokens, no OTP,
+provenance automatic) and creates the GitHub Release. One-time setup on
+npmjs.com → package Settings → **Trusted Publisher** → GitHub Actions →
+`3th1nk/owl-view` + workflow filename `publish.yml`. Manual fallback: a
+granular bypass-2FA token (`npm config set
+//registry.npmjs.org/:_authToken=<token>` then
+`npm publish --registry=https://registry.npmjs.org`; mirror registries do
+not serve auth) — but npm sunsets bypass tokens on 2027-02-28, so prefer the
+workflow. Version the package in lockstep with the IR schema matrix below
+(0.1.x targets schema 1).
 
 ## Usage
 

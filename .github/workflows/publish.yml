@@ -1,0 +1,50 @@
+name: publish
+
+# Tag-driven release: push v0.x.y and the workflow smoke-checks the build,
+# publishes to npm via OIDC trusted publishing (no tokens, provenance is
+# automatic), and creates the matching GitHub Release. One-time setup on
+# npmjs.com: package Settings → Trusted Publisher → GitHub Actions →
+# 3th1nk/owl-view + publish.yml.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  id-token: write # OIDC for npm trusted publishing
+  contents: write # create the GitHub Release
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: tag matches package version
+        run: |
+          v="v$(node -p "require('./package.json').version")"
+          if [ "$v" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match package version $v"
+            exit 1
+          fi
+
+      - name: syntax and import smoke
+        run: |
+          node --check src/owl-view.js
+          node -e "import('./src/owl-view.js').then(m => { if (!m.OwlViewElement || !m.renderIR) throw new Error('missing exports'); })"
+
+      - name: publish to npm (trusted publishing)
+        run: npm publish
+
+      - name: create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || \
+            gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
+              --title "owl-view ${GITHUB_REF_NAME#v}"
