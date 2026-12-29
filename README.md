@@ -17,7 +17,7 @@ the source document.
 The component is a single zero-dependency ES module — no build step, no
 framework peer deps. Three ways to consume it:
 
-**npm / pnpm** (once published):
+**npm / pnpm** (published — registry and mirror):
 
 ```sh
 npm install owl-view
