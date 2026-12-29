@@ -1,0 +1,1659 @@
+{
+ "ext": {},
+ "format": "pptx",
+ "media": [
+  {
+   "mime": "image/png",
+   "name": "image1.png",
+   "ref": "media/sample-pptx-1a020d8b/image1.png",
+   "sha256": "376aab10a073d97bdffca5e9e7975a654920f8471fc459b39ada874a139ac8cf",
+   "size": 315
+  }
+ ],
+ "nodes": [
+  {
+   "children": [
+    1,
+    4,
+    6,
+    13,
+    16,
+    19,
+    21,
+    23,
+    26,
+    29,
+    33,
+    35,
+    43,
+    46,
+    49,
+    51,
+    53,
+    59,
+    62
+   ],
+   "group": {
+    "kind": "root"
+   },
+   "id": 0,
+   "type": "group"
+  },
+  {
+   "children": [
+    2,
+    3
+   ],
+   "group": {
+    "kind": "slide",
+    "label": "slide-1"
+   },
+   "id": 1,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "slide:1"
+      }
+     ]
+    }
+   ],
+   "type": "group"
+  },
+  {
+   "attrs": {
+    "pptx.anchor": "ctr"
+   },
+   "id": 2,
+   "layer": "body",
+   "level": 1,
+   "parent": 1,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 54,
+      "x1": 666,
+      "y0": 125.81251968503938,
+      "y1": 212.62503937007875
+     },
+     "page": 1
+    }
+   ],
+   "style": {
+    "color": "#000000",
+    "font_name": "Calibri",
+    "font_size": 33
+   },
+   "text": "数据平台季度回顾",
+   "type": "title"
+  },
+  {
+   "id": 3,
+   "layer": "body",
+   "parent": 1,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 108,
+      "x1": 612,
+      "y0": 229.5,
+      "y1": 333
+     },
+     "page": 1
+    }
+   ],
+   "style": {
+    "color": "#404040",
+    "font_size": 24
+   },
+   "text": "FY2026 Q4 · 数据平台团队\n\n",
+   "type": "text"
+  },
+  {
+   "children": [
+    5
+   ],
+   "group": {
+    "kind": "slide",
+    "label": "slide-2"
+   },
+   "id": 4,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "slide:2"
+      }
+     ]
+    }
+   ],
+   "type": "group"
+  },
+  {
+   "attrs": {
+    "pptx.anchor": "t"
+   },
+   "id": 5,
+   "layer": "body",
+   "level": 1,
+   "parent": 4,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 56.87503937007874,
+      "x1": 668.8750393700788,
+      "y0": 260.2500787401575,
+      "y1": 340.68755905511813
+     },
+     "page": 2
+    }
+   ],
+   "style": {
+    "bold": true,
+    "color": "#000000",
+    "font_name": "Calibri",
+    "font_size": 30
+   },
+   "text": "开篇",
+   "type": "title"
+  },
+  {
+   "children": [
+    7,
+    8
+   ],
+   "group": {
+    "kind": "slide",
+    "label": "slide-3"
+   },
+   "id": 6,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "slide:3"
+      }
+     ]
+    }
+   ],
+   "type": "group"
+  },
+  {
+   "attrs": {
+    "pptx.anchor": "ctr"
+   },
+   "id": 7,
+   "layer": "body",
+   "level": 1,
+   "parent": 6,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 36,
+      "x1": 684,
+      "y0": 16.218818897637796,
+      "y1": 83.71881889763779
+     },
+     "page": 3
+    }
+   ],
+   "style": {
+    "color": "#000000",
+    "font_name": "Calibri",
+    "font_size": 33
+   },
+   "text": "议程",
+   "type": "title"
+  },
+  {
+   "attrs": {
+    "md.ordered": true,
+    "pptx.ordered": true
+   },
+   "children": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "group": {
+    "kind": "list"
+   },
+   "id": 8,
+   "layer": "body",
+   "parent": 6,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 36,
+      "x1": 684,
+      "y0": 94.50007874015748,
+      "y1": 361.7813385826771
+     },
+     "page": 3
+    }
+   ],
+   "type": "group"
+  },
+  {
+   "id": 9,
+   "layer": "body",
+   "parent": 8,
+   "style": {
+    "color": "#000000",
+    "font_size": 24
+   },
+   "text": "关键指标",
+   "type": "list_item"
+  },
+  {
+   "id": 10,
+   "layer": "body",
+   "parent": 8,
+   "style": {
+    "color": "#000000",
+    "font_size": 24
+   },
+   "text": "渠道与增长",
+   "type": "list_item"
+  },
+  {
+   "id": 11,
+   "layer": "body",
+   "parent": 8,
+   "style": {
+    "color": "#000000",
+    "font_size": 24
+   },
+   "text": "平台改进",
+   "type": "list_item"
+  },
+  {
+   "id": 12,
+   "layer": "body",
+   "parent": 8,
+   "style": {
+    "color": "#000000",
+    "font_size": 24
+   },
+   "text": "下季度规划",
+   "type": "list_item"
+  },
+  {
+   "children": [
+    14,
+    15
+   ],
+   "group": {
+    "kind": "slide",
+    "label": "slide-4"
+   },
+   "id": 13,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "slide:4"
+      }
+     ]
+    }
+   ],
+   "type": "group"
+  },
+  {
+   "attrs": {
+    "pptx.anchor": "ctr"
+   },
+   "id": 14,
+   "layer": "body",
+   "level": 1,
+   "parent": 13,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 36,
+      "x1": 684,
+      "y0": 16.218818897637796,
+      "y1": 83.71881889763779
+     },
+     "page": 4
+    }
+   ],
+   "style": {
+    "color": "#000000",
+    "font_name": "Calibri",
+    "font_size": 33
+   },
+   "text": "本季结论",
+   "type": "title"
+  },
+  {
+   "id": 15,
+   "layer": "body",
+   "parent": 13,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 36,
+      "x1": 684,
+      "y0": 94.50007874015748,
+      "y1": 361.7813385826771
+     },
+     "page": 4
+    }
+   ],
+   "style": {
+    "color": "#000000",
+    "font_size": 24
+   },
+   "text": "GMV 同比增长 24%,活跃用户增长 33%\n查询延迟 P99 从 308ms 降至 212ms\n两次故障(S1×1、S2×1),均已复盘并跟进改进项",
+   "type": "text"
+  },
+  {
+   "children": [
+    17,
+    18
+   ],
+   "group": {
+    "kind": "slide",
+    "label": "slide-5"
+   },
+   "id": 16,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "slide:5"
+      }
+     ]
+    }
+   ],
+   "type": "group"
+  },
+  {
+   "attrs": {
+    "pptx.anchor": "ctr"
+   },
+   "id": 17,
+   "layer": "body",
+   "level": 1,
+   "parent": 16,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 36,
+      "x1": 684,
+      "y0": 16.218818897637796,
+      "y1": 83.71881889763779
+     },
+     "page": 5
+    }
+   ],
+   "style": {
+    "color": "#000000",
+    "font_name": "Calibri",
+    "font_size": 33
+   },
+   "text": "关键指标一览",
+   "type": "title"
+  },
+  {
+   "id": 18,
+   "layer": "body",
+   "parent": 16,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 36,
+      "x1": 684,
+      "y0": 94,
+      "y1": 361
+     },
+     "page": 5
+    }
+   ],
+   "table": {
+    "cells": [
+     [
+      {
+       "text": "指标"
+      },
+      {
+       "text": "Q3"
+      },
+      {
+       "text": "Q4"
+      },
+      {
+       "text": "环比"
+      }
+     ],
+     [
+      {
+       "text": "GMV(万元)"
+      },
+      {
+       "text": "1,236.4"
+      },
+      {
+       "text": "1,532.9"
+      },
+      {
+       "text": "+24.0%"
+      }
+     ],
+     [
+      {
+       "text": "活跃用户"
+      },
+      {
+       "text": "96,204"
+      },
+      {
+       "text": "128,301"
+      },
+      {
+       "text": "+33.4%"
+      }
+     ],
+     [
+      {
+       "text": "付费转化率"
+      },
+      {
+       "text": "6.8%"
+      },
+      {
+       "text": "8.1%"
+      },
+      {
+       "text": "+1.3pp"
+      }
+     ],
+     [
+      {
+       "text": "查询延迟 P99"
+      },
+      {
+       "text": "308ms"
+      },
+      {
+       "text": "212ms"
+      },
+      {
+       "text": "-31.2%"
+      }
+     ]
+    ],
+    "cols": 4,
+    "rows": 5
+   },
+   "type": "table"
+  },
+  {
+   "children": [
+    20
+   ],
+   "group": {
+    "kind": "slide",
+    "label": "slide-6"
+   },
+   "id": 19,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "slide:6"
+      }
+     ]
+    }
+   ],
+   "type": "group"
+  },
+  {
+   "id": 20,
+   "layer": "body",
+   "links": [
+    "https://example.com/dashboard"
+   ],
+   "parent": 19,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 36,
+      "x1": 684,
+      "y0": 94.50007874015748,
+      "y1": 361.7813385826771
+     },
+     "page": 6
+    }
+   ],
+   "style": {
+    "color": "#000000",
+    "font_size": 24
+   },
+   "text": "明细数据见经营看板。",
+   "type": "text"
+  },
+  {
+   "children": [
+    22
+   ],
+   "group": {
+    "kind": "slide",
+    "label": "slide-7"
+   },
+   "id": 21,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "slide:7"
+      }
+     ]
+    }
+   ],
+   "type": "group"
+  },
+  {
+   "attrs": {
+    "pptx.anchor": "t"
+   },
+   "id": 22,
+   "layer": "body",
+   "level": 1,
+   "parent": 21,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 56.87503937007874,
+      "x1": 668.8750393700788,
+      "y0": 260.2500787401575,
+      "y1": 340.68755905511813
+     },
+     "page": 7
+    }
+   ],
+   "style": {
+    "bold": true,
+    "color": "#000000",
+    "font_name": "Calibri",
+    "font_size": 30
+   },
+   "text": "渠道与增长",
+   "type": "title"
+  },
+  {
+   "children": [
+    24,
+    25
+   ],
+   "group": {
+    "kind": "slide",
+    "label": "slide-8"
+   },
+   "id": 23,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "slide:8"
+      }
+     ]
+    }
+   ],
+   "type": "group"
+  },
+  {
+   "attrs": {
+    "pptx.anchor": "ctr"
+   },
+   "id": 24,
+   "layer": "body",
+   "level": 1,
+   "parent": 23,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 36,
+      "x1": 684,
+      "y0": 16.218818897637796,
+      "y1": 83.71881889763779
+     },
+     "page": 8
+    }
+   ],
+   "style": {
+    "color": "#000000",
+    "font_name": "Calibri",
+    "font_size": 33
+   },
+   "text": "增长结构",
+   "type": "title"
+  },
+  {
+   "id": 25,
+   "layer": "body",
+   "parent": 23,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 36,
+      "x1": 684,
+      "y0": 94.50007874015748,
+      "y1": 361.7813385826771
+     },
+     "page": 8
+    }
+   ],
+   "text": "自然增长 62%\n活动拉新 27%\n双 11 大促贡献 19%\n品牌活动贡献 8%\n渠道合作 11%",
+   "type": "text"
+  },
+  {
+   "children": [
+    27,
+    28
+   ],
+   "group": {
+    "kind": "slide",
+    "label": "slide-9"
+   },
+   "id": 26,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "slide:9"
+      }
+     ]
+    }
+   ],
+   "type": "group"
+  },
+  {
+   "attrs": {
+    "pptx.anchor": "ctr"
+   },
+   "id": 27,
+   "layer": "body",
+   "level": 1,
+   "parent": 26,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 36,
+      "x1": 684,
+      "y0": 16.218818897637796,
+      "y1": 83.71881889763779
+     },
+     "page": 9
+    }
+   ],
+   "style": {
+    "color": "#000000",
+    "font_name": "Calibri",
+    "font_size": 33
+   },
+   "text": "大促复盘",
+   "type": "title"
+  },
+  {
+   "id": 28,
+   "layer": "body",
+   "parent": 26,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 36,
+      "x1": 684,
+      "y0": 94.50007874015748,
+      "y1": 361.7813385826771
+     },
+     "page": 9
+    }
+   ],
+   "text": "双 11 期间峰值 QPS 4.2 万,扩容预案提前一天生效,全程无降级。\n预热期投放集中在 T-3 天\n老客召回短信点击率 6.4%,高于均值 2.1pp\n退款率 1.7%,环比下降 0.4pp",
+   "type": "text"
+  },
+  {
+   "children": [
+    30,
+    31,
+    32
+   ],
+   "group": {
+    "kind": "slide",
+    "label": "slide-10"
+   },
+   "id": 29,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "slide:10"
+      }
+     ]
+    }
+   ],
+   "type": "group"
+  },
+  {
+   "attrs": {
+    "pptx.anchor": "ctr"
+   },
+   "id": 30,
+   "layer": "body",
+   "level": 1,
+   "parent": 29,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 36,
+      "x1": 684,
+      "y0": 16.218818897637796,
+      "y1": 83.71881889763779
+     },
+     "page": 10
+    }
+   ],
+   "style": {
+    "color": "#000000",
+    "font_name": "Calibri",
+    "font_size": 33
+   },
+   "text": "用户活跃趋势",
+   "type": "title"
+  },
+  {
+   "id": 31,
+   "layer": "body",
+   "media": {
+    "index": 0
+   },
+   "parent": 29,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 133,
+      "x1": 587,
+      "y0": 94,
+      "y1": 321
+     },
+     "page": 10
+    }
+   ],
+   "type": "picture"
+  },
+  {
+   "id": 32,
+   "layer": "body",
+   "parent": 29,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 36,
+      "x1": 684,
+      "y0": 321,
+      "y1": 361
+     },
+     "page": 10
+    }
+   ],
+   "style": {
+    "align": "center",
+    "color": "#000000",
+    "font_size": 13.5
+   },
+   "text": "季度活跃用户趋势",
+   "type": "text"
+  },
+  {
+   "children": [
+    34
+   ],
+   "group": {
+    "kind": "slide",
+    "label": "slide-11"
+   },
+   "id": 33,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "slide:11"
+      }
+     ]
+    }
+   ],
+   "type": "group"
+  },
+  {
+   "attrs": {
+    "pptx.anchor": "t"
+   },
+   "id": 34,
+   "layer": "body",
+   "level": 1,
+   "parent": 33,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 56.87503937007874,
+      "x1": 668.8750393700788,
+      "y0": 260.2500787401575,
+      "y1": 340.68755905511813
+     },
+     "page": 11
+    }
+   ],
+   "style": {
+    "bold": true,
+    "color": "#000000",
+    "font_name": "Calibri",
+    "font_size": 30
+   },
+   "text": "平台改进",
+   "type": "title"
+  },
+  {
+   "children": [
+    36,
+    37
+   ],
+   "group": {
+    "kind": "slide",
+    "label": "slide-12"
+   },
+   "id": 35,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "slide:12"
+      }
+     ]
+    }
+   ],
+   "type": "group"
+  },
+  {
+   "attrs": {
+    "pptx.anchor": "ctr"
+   },
+   "id": 36,
+   "layer": "body",
+   "level": 1,
+   "parent": 35,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 36,
+      "x1": 684,
+      "y0": 16.218818897637796,
+      "y1": 83.71881889763779
+     },
+     "page": 12
+    }
+   ],
+   "style": {
+    "color": "#000000",
+    "font_name": "Calibri",
+    "font_size": 33
+   },
+   "text": "发布记录",
+   "type": "title"
+  },
+  {
+   "attrs": {
+    "md.ordered": true,
+    "pptx.ordered": true
+   },
+   "children": [
+    38,
+    39,
+    40,
+    41,
+    42
+   ],
+   "group": {
+    "kind": "list"
+   },
+   "id": 37,
+   "layer": "body",
+   "parent": 35,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 36,
+      "x1": 684,
+      "y0": 94.50007874015748,
+      "y1": 361.7813385826771
+     },
+     "page": 12
+    }
+   ],
+   "type": "group"
+  },
+  {
+   "id": 38,
+   "layer": "body",
+   "parent": 37,
+   "style": {
+    "color": "#000000",
+    "font_size": 24
+   },
+   "text": "10 月:数据血缘图谱 2.0,影响分析一键可达",
+   "type": "list_item"
+  },
+  {
+   "id": 39,
+   "layer": "body",
+   "parent": 37,
+   "style": {
+    "color": "#000000",
+    "font_size": 24
+   },
+   "text": "11 月:自助取数公测",
+   "type": "list_item"
+  },
+  {
+   "attrs": {
+    "pptx.level": 1
+   },
+   "id": 40,
+   "layer": "body",
+   "parent": 37,
+   "style": {
+    "color": "#000000",
+    "font_size": 21
+   },
+   "text": "内测 3 周,收集反馈 87 条",
+   "type": "list_item"
+  },
+  {
+   "attrs": {
+    "pptx.level": 1
+   },
+   "id": 41,
+   "layer": "body",
+   "parent": 37,
+   "style": {
+    "color": "#000000",
+    "font_size": 21
+   },
+   "text": "首月注册 400 人,周活留存 61%",
+   "type": "list_item"
+  },
+  {
+   "id": 42,
+   "layer": "body",
+   "parent": 37,
+   "style": {
+    "color": "#000000",
+    "font_size": 24
+   },
+   "text": "12 月:列级权限模型上线,敏感列默认脱敏",
+   "type": "list_item"
+  },
+  {
+   "children": [
+    44,
+    45
+   ],
+   "group": {
+    "kind": "slide",
+    "label": "slide-13"
+   },
+   "id": 43,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "slide:13"
+      }
+     ]
+    }
+   ],
+   "type": "group"
+  },
+  {
+   "attrs": {
+    "pptx.anchor": "ctr"
+   },
+   "id": 44,
+   "layer": "body",
+   "level": 1,
+   "parent": 43,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 36,
+      "x1": 684,
+      "y0": 16.218818897637796,
+      "y1": 83.71881889763779
+     },
+     "page": 13
+    }
+   ],
+   "style": {
+    "color": "#000000",
+    "font_name": "Calibri",
+    "font_size": 33
+   },
+   "text": "示例:渠道日汇总查询",
+   "type": "title"
+  },
+  {
+   "id": 45,
+   "layer": "body",
+   "parent": 43,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 36,
+      "x1": 684,
+      "y0": 94.50007874015748,
+      "y1": 361.7813385826771
+     },
+     "page": 13
+    }
+   ],
+   "style": {
+    "color": "#000000",
+    "font_size": 24
+   },
+   "text": "SELECT dt, channel, sum(gmv) AS gmv,\n       count(DISTINCT uid) AS pay_users\nFROM dws_sales_daily\nWHERE dt >= '2026-10-01'\nGROUP BY dt, channel;",
+   "type": "text"
+  },
+  {
+   "children": [
+    47,
+    48
+   ],
+   "group": {
+    "kind": "slide",
+    "label": "slide-14"
+   },
+   "id": 46,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "slide:14"
+      }
+     ]
+    }
+   ],
+   "type": "group"
+  },
+  {
+   "attrs": {
+    "pptx.anchor": "ctr"
+   },
+   "id": 47,
+   "layer": "body",
+   "level": 1,
+   "parent": 46,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 36,
+      "x1": 684,
+      "y0": 16.218818897637796,
+      "y1": 83.71881889763779
+     },
+     "page": 14
+    }
+   ],
+   "style": {
+    "color": "#000000",
+    "font_name": "Calibri",
+    "font_size": 33
+   },
+   "text": "故障与复盘",
+   "type": "title"
+  },
+  {
+   "id": 48,
+   "layer": "body",
+   "parent": 46,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 36,
+      "x1": 684,
+      "y0": 94,
+      "y1": 361
+     },
+     "page": 14
+    }
+   ],
+   "table": {
+    "cells": [
+     [
+      {
+       "text": "日期"
+      },
+      {
+       "text": "等级"
+      },
+      {
+       "text": "影响"
+      },
+      {
+       "text": "复盘文档"
+      }
+     ],
+     [
+      {
+       "text": "11-08"
+      },
+      {
+       "text": "S1"
+      },
+      {
+       "text": "取数服务 40 分钟不可用"
+      },
+      {
+       "links": [
+        "https://example.com/rc1"
+       ],
+       "text": "RC-2026-1108"
+      }
+     ],
+     [
+      {
+       "text": "12-21"
+      },
+      {
+       "text": "S2"
+      },
+      {
+       "text": "核心报表延迟 2 小时"
+      },
+      {
+       "links": [
+        "https://example.com/rc2"
+       ],
+       "text": "RC-2026-1221"
+      }
+     ]
+    ],
+    "cols": 4,
+    "rows": 3
+   },
+   "type": "table"
+  },
+  {
+   "children": [
+    50
+   ],
+   "group": {
+    "kind": "slide",
+    "label": "slide-15"
+   },
+   "id": 49,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "slide:15"
+      }
+     ]
+    }
+   ],
+   "type": "group"
+  },
+  {
+   "id": 50,
+   "layer": "body",
+   "parent": 49,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 36,
+      "x1": 684,
+      "y0": 94.50007874015748,
+      "y1": 361.7813385826771
+     },
+     "page": 15
+    }
+   ],
+   "style": {
+    "color": "#000000",
+    "font_size": 24
+   },
+   "text": "改进项共 11 条,已完成 8 条,其余纳入下季度排期。",
+   "type": "text"
+  },
+  {
+   "children": [
+    52
+   ],
+   "group": {
+    "kind": "slide",
+    "label": "slide-16"
+   },
+   "id": 51,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "slide:16"
+      }
+     ]
+    }
+   ],
+   "type": "group"
+  },
+  {
+   "attrs": {
+    "pptx.anchor": "t"
+   },
+   "id": 52,
+   "layer": "body",
+   "level": 1,
+   "parent": 51,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 56.87503937007874,
+      "x1": 668.8750393700788,
+      "y0": 260.2500787401575,
+      "y1": 340.68755905511813
+     },
+     "page": 16
+    }
+   ],
+   "style": {
+    "bold": true,
+    "color": "#000000",
+    "font_name": "Calibri",
+    "font_size": 30
+   },
+   "text": "下季度规划",
+   "type": "title"
+  },
+  {
+   "children": [
+    54,
+    55
+   ],
+   "group": {
+    "kind": "slide",
+    "label": "slide-17"
+   },
+   "id": 53,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "slide:17"
+      }
+     ]
+    }
+   ],
+   "type": "group"
+  },
+  {
+   "attrs": {
+    "pptx.anchor": "ctr"
+   },
+   "id": 54,
+   "layer": "body",
+   "level": 1,
+   "parent": 53,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 36,
+      "x1": 684,
+      "y0": 16.218818897637796,
+      "y1": 83.71881889763779
+     },
+     "page": 17
+    }
+   ],
+   "style": {
+    "color": "#000000",
+    "font_name": "Calibri",
+    "font_size": 33
+   },
+   "text": "三大主题",
+   "type": "title"
+  },
+  {
+   "attrs": {
+    "md.ordered": true,
+    "pptx.ordered": true
+   },
+   "children": [
+    56,
+    57,
+    58
+   ],
+   "group": {
+    "kind": "list"
+   },
+   "id": 55,
+   "layer": "body",
+   "parent": 53,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 36,
+      "x1": 684,
+      "y0": 94.50007874015748,
+      "y1": 361.7813385826771
+     },
+     "page": 17
+    }
+   ],
+   "type": "group"
+  },
+  {
+   "id": 56,
+   "layer": "body",
+   "parent": 55,
+   "style": {
+    "color": "#000000",
+    "font_size": 24
+   },
+   "text": "实时化:核心链路分钟级产出",
+   "type": "list_item"
+  },
+  {
+   "id": 57,
+   "layer": "body",
+   "parent": 55,
+   "style": {
+    "color": "#000000",
+    "font_size": 24
+   },
+   "text": "自助化:取数门槛降到「会 Excel」",
+   "type": "list_item"
+  },
+  {
+   "id": 58,
+   "layer": "body",
+   "parent": 55,
+   "style": {
+    "color": "#000000",
+    "font_size": 24
+   },
+   "text": "智能化:异常自动归因与基线告警",
+   "type": "list_item"
+  },
+  {
+   "children": [
+    60,
+    61
+   ],
+   "group": {
+    "kind": "slide",
+    "label": "slide-18"
+   },
+   "id": 59,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "slide:18"
+      }
+     ]
+    }
+   ],
+   "type": "group"
+  },
+  {
+   "attrs": {
+    "pptx.anchor": "ctr"
+   },
+   "id": 60,
+   "layer": "body",
+   "level": 1,
+   "parent": 59,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 36,
+      "x1": 684,
+      "y0": 16.218818897637796,
+      "y1": 83.71881889763779
+     },
+     "page": 18
+    }
+   ],
+   "style": {
+    "color": "#000000",
+    "font_name": "Calibri",
+    "font_size": 33
+   },
+   "text": "资源与排期",
+   "type": "title"
+  },
+  {
+   "id": 61,
+   "layer": "body",
+   "links": [
+    "https://example.com/plan"
+   ],
+   "parent": 59,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 36,
+      "x1": 684,
+      "y0": 94.50007874015748,
+      "y1": 361.7813385826771
+     },
+     "page": 18
+    }
+   ],
+   "style": {
+    "color": "#000000",
+    "font_size": 24
+   },
+   "text": "数据研发 3 人月:实时链路与对账\n平台研发 5 人月:自助化与权限整合\n算法 2 人月:基线告警冷启动\n排期详情见知识库计划页。",
+   "type": "text"
+  },
+  {
+   "children": [
+    63,
+    64
+   ],
+   "group": {
+    "kind": "slide",
+    "label": "slide-19"
+   },
+   "id": 62,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "slide:19"
+      }
+     ]
+    }
+   ],
+   "type": "group"
+  },
+  {
+   "attrs": {
+    "pptx.anchor": "ctr"
+   },
+   "id": 63,
+   "layer": "body",
+   "level": 1,
+   "parent": 62,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 36,
+      "x1": 684,
+      "y0": 16.218818897637796,
+      "y1": 83.71881889763779
+     },
+     "page": 19
+    }
+   ],
+   "style": {
+    "color": "#000000",
+    "font_name": "Calibri",
+    "font_size": 33
+   },
+   "text": "结束",
+   "type": "title"
+  },
+  {
+   "id": 64,
+   "layer": "body",
+   "links": [
+    "https://example.com/ticket",
+    "https://example.com/help"
+   ],
+   "parent": 62,
+   "prov": [
+    {
+     "bbox": {
+      "x0": 36,
+      "x1": 684,
+      "y0": 94.50007874015748,
+      "y1": 361.7813385826771
+     },
+     "page": 19
+    }
+   ],
+   "style": {
+    "color": "#000000",
+    "font_size": 24
+   },
+   "text": "问题反馈:数据平台工单\n文档中心:https://example.com/help",
+   "type": "text"
+  }
+ ],
+ "pages": [
+  {
+   "height": 405,
+   "width": 720
+  },
+  {
+   "height": 405,
+   "width": 720
+  },
+  {
+   "height": 405,
+   "width": 720
+  },
+  {
+   "height": 405,
+   "width": 720
+  },
+  {
+   "height": 405,
+   "width": 720
+  },
+  {
+   "height": 405,
+   "width": 720
+  },
+  {
+   "height": 405,
+   "width": 720
+  },
+  {
+   "height": 405,
+   "width": 720
+  },
+  {
+   "height": 405,
+   "width": 720
+  },
+  {
+   "height": 405,
+   "width": 720
+  },
+  {
+   "height": 405,
+   "width": 720
+  },
+  {
+   "height": 405,
+   "width": 720
+  },
+  {
+   "height": 405,
+   "width": 720
+  },
+  {
+   "height": 405,
+   "width": 720
+  },
+  {
+   "height": 405,
+   "width": 720
+  },
+  {
+   "height": 405,
+   "width": 720
+  },
+  {
+   "height": 405,
+   "width": 720
+  },
+  {
+   "height": 405,
+   "width": 720
+  },
+  {
+   "height": 405,
+   "width": 720
+  }
+ ],
+ "root": 0,
+ "schema": 1,
+ "source": {
+  "mime": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "name": "/tmp/owl-ir/srcdocs/sample-pptx.pptx",
+  "sha256": "1a020d8b3e13f3c2994e6a47faa792b8ff725a438e5c072ea3bc026456ed0f7d",
+  "size": 47014
+ }
+}

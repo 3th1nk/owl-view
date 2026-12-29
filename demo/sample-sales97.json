@@ -1,0 +1,280 @@
+{
+ "ext": {},
+ "format": "xlsb",
+ "nodes": [
+  {
+   "children": [
+    1,
+    4
+   ],
+   "group": {
+    "kind": "root"
+   },
+   "id": 0,
+   "type": "group"
+  },
+  {
+   "attrs": {
+    "xlsx.hasLinks": true
+   },
+   "children": [
+    2,
+    3
+   ],
+   "group": {
+    "kind": "sheet",
+    "label": "Sales"
+   },
+   "id": 1,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "sheet",
+       "value": "Sales"
+      }
+     ]
+    }
+   ],
+   "type": "group"
+  },
+  {
+   "id": 2,
+   "layer": "body",
+   "parent": 1,
+   "table": {
+    "cells": [
+     [
+      {
+       "header": true,
+       "number_format": "General",
+       "style": {
+        "font_name": "Calibri",
+        "font_size": 12
+       },
+       "text": "Item"
+      },
+      {
+       "header": true,
+       "number_format": "General",
+       "style": {
+        "font_name": "Calibri",
+        "font_size": 12
+       },
+       "text": "Rate"
+      },
+      {
+       "header": true,
+       "number_format": "General",
+       "style": {
+        "font_name": "Calibri",
+        "font_size": 12
+       },
+       "text": "Date"
+      },
+      {
+       "header": true,
+       "number_format": "General",
+       "style": {
+        "font_name": "Calibri",
+        "font_size": 12
+       },
+       "text": "Code"
+      }
+     ],
+     [
+      {
+       "links": [
+        "https://example.org/"
+       ],
+       "number_format": "General",
+       "style": {
+        "font_name": "Calibri",
+        "font_size": 12
+       },
+       "text": "Mango 🥭"
+      },
+      {
+       "number_format": "0.0%",
+       "style": {
+        "font_name": "Calibri",
+        "font_size": 12
+       },
+       "text": "12.5%",
+       "value": "0.125"
+      },
+      {
+       "number_format": "yyyy-mm-dd",
+       "style": {
+        "font_name": "Calibri",
+        "font_size": 12
+       },
+       "text": "2024-01-01"
+      },
+      {
+       "number_format": "General",
+       "style": {
+        "font_name": "Calibri",
+        "font_size": 12
+       },
+       "text": "true"
+      }
+     ],
+     [
+      {
+       "number_format": "General",
+       "style": {
+        "font_name": "Calibri",
+        "font_size": 12
+       }
+      },
+      {
+       "number_format": "General",
+       "style": {
+        "font_name": "Calibri",
+        "font_size": 12
+       }
+      },
+      {
+       "number_format": "General",
+       "style": {
+        "font_name": "Calibri",
+        "font_size": 12
+       }
+      },
+      {
+       "number_format": "General",
+       "style": {
+        "font_name": "Calibri",
+        "font_size": 12
+       }
+      }
+     ],
+     [
+      {
+       "colspan": 3,
+       "number_format": "General",
+       "rowspan": 1,
+       "style": {
+        "font_name": "Calibri",
+        "font_size": 12
+       },
+       "text": "Total"
+      },
+      {},
+      {},
+      {
+       "number_format": "General",
+       "style": {
+        "font_name": "Calibri",
+        "font_size": 12
+       },
+       "text": "-7"
+      }
+     ]
+    ],
+    "cols": 4,
+    "rows": 4
+   },
+   "type": "table"
+  },
+  {
+   "attrs": {
+    "xlsx.author": "Ada",
+    "xlsx.part": "comment",
+    "xlsx.ref": "B2"
+   },
+   "id": 3,
+   "layer": "notes",
+   "parent": 1,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "sheet",
+       "value": "Sales"
+      },
+      {
+       "kind": "range",
+       "value": "B2"
+      }
+     ]
+    }
+   ],
+   "text": "Tax rate",
+   "type": "text"
+  },
+  {
+   "attrs": {
+    "xlsx.state": "veryHidden"
+   },
+   "children": [
+    5
+   ],
+   "group": {
+    "kind": "sheet",
+    "label": "Datos"
+   },
+   "id": 4,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "sheet",
+       "value": "Datos"
+      }
+     ]
+    }
+   ],
+   "type": "group"
+  },
+  {
+   "id": 5,
+   "layer": "body",
+   "parent": 4,
+   "table": {
+    "cells": [
+     [
+      {
+       "number_format": "General",
+       "style": {
+        "font_name": "Calibri",
+        "font_size": 12
+       },
+       "text": "Hola"
+      },
+      {
+       "number_format": "General",
+       "style": {
+        "font_name": "Calibri",
+        "font_size": 12
+       },
+       "text": "-55"
+      },
+      {
+       "number_format": "General",
+       "style": {
+        "font_name": "Calibri",
+        "font_size": 12
+       },
+       "text": "1.2345"
+      }
+     ]
+    ],
+    "cols": 3,
+    "rows": 1
+   },
+   "type": "table"
+  }
+ ],
+ "root": 0,
+ "schema": 1,
+ "source": {
+  "mime": "application/vnd.ms-excel.sheet.binary.macroEnabled.12",
+  "name": "xlsb/sample-sales.xlsb",
+  "sha256": "3d4fabcce77f8d4b43f9ca54a668eadf873224a488edea6cfc1748fd578f2337",
+  "size": 9552
+ }
+}

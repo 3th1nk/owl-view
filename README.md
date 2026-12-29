@@ -1,0 +1,234 @@
+# owl-view
+
+A framework-agnostic web component that renders [owl](https://github.com/3th1nk/owl)
+IR JSON — the structured document data produced by `owl -format json` or the
+`owl.MarshalJSON` API — in the browser.
+
+The rendered contract is owl's IR schema
+([docs/ir-schema.md](https://github.com/3th1nk/owl/blob/main/docs/ir-schema.md)):
+a node pool with body-layer blocks (titles, paragraphs, lists, tables, images,
+code, formulas), block styles, and page facts. owl-view turns that into
+readable HTML; it is a content preview, not a layout-faithful reproduction of
+the source document.
+
+## Installation
+
+The component is a single zero-dependency ES module — no build step, no
+framework peer deps. Three ways to consume it:
+
+**npm / pnpm** (once published):
+
+```sh
+npm install owl-view
+```
+
+```js
+import 'owl-view'; // registers the <owl-view> custom element
+// named exports also available: OwlViewElement, renderIR, evalFormula, ...
+```
+
+Works with any bundler (Vite/webpack/esbuild roll it up like any other
+module); importing it in Node for SSR rendering is safe — the custom element
+only registers in a browser context.
+
+**CDN** (jsdelivr/unpkg serve the npm package):
+
+```html
+<script type="module" src="https://cdn.jsdelivr.net/npm/owl-view@0.1/src/owl-view.js"></script>
+```
+
+**Direct download**: copy `src/owl-view.js` (plus `src/owl-view.d.ts` for
+TypeScript editors) anywhere static files are served and reference it with
+`<script type="module">`. This is the full component — nothing else to ship.
+
+Publishing checklist for maintainers: the `package.json` at the repo root is
+publish-ready (`files` ships `src/` only; `exports` maps the type
+definitions). Release needs an npm account, a `git init` + GitHub repository
+for the `repository` field, and `npm publish`; version the package in lockstep
+with the IR schema matrix below (0.1.x targets schema 1).
+
+## Usage
+
+```html
+<script type="module" src="./src/owl-view.js"></script>
+<owl-view src="sample.json"></owl-view>
+```
+
+Attributes:
+
+| Attribute | Meaning |
+|---|---|
+| `src` | URL of the IR JSON document. Setting or changing it loads and renders. |
+| `base` | Base URL for resolving media refs (defaults to the `src` directory). |
+| `hide-name` | Drop the document name from the toolbar (e.g. when the business layer shows its own title). |
+| `no-toolbar` | Render without the toolbar entirely (pure content; tabs/pager still work). |
+
+The presentation attributes re-render live when toggled, for both `src` and
+`setData` usage.
+
+Programmatic use (avoids fetch/CORS — hand the JSON over from your own
+backend call):
+
+```js
+import { OwlViewElement } from 'owl-view';
+document.querySelector('owl-view').setData(irDocument);
+```
+
+Events: `owl-loaded` and `owl-error` carry `{ src }` / `{ src, error }`;
+slice-manifest mode adds `owl-slice` on every tab/pager activation
+(`{ index, entry }`).
+
+## Preview chrome
+
+The element ships the read-only preview chrome, so a business layer can
+present it as-is — the typical integration is a dialog around the element:
+
+```html
+<dialog id="preview">
+  <owl-view src="/ir/report.xlsx.json">
+    <button slot="actions" onclick="document.getElementById('preview').close()">✕</button>
+  </owl-view>
+</dialog>
+<style>
+  dialog owl-view { display: block; width: 100%; height: 100%; --owl-height: 100%; }
+</style>
+```
+
+One bar serves as both dialog header and toolbar; the slotted button is
+projected to the right end of the toolbar, next to fullscreen. For pure
+content embedding, add the `no-toolbar` attribute and build your own chrome.
+
+- **Toolbar**: format badge and document name (from `source`), zoom controls
+  (`−`/status/`+`/reset, `Ctrl`+wheel over the content, applied as CSS
+  `zoom`), and a fullscreen toggle when the Fullscreen API is available.
+- **Navigation**: slide decks flip one slide per page (`‹ n/N ›` pager);
+  workbooks show Excel-style sheet tabs (real worksheet names) and flip one
+  worksheet per page; flow documents render continuously without navigation.
+- **Keyboard**: when the element has focus — `←`/`→`, `PageUp`/`PageDown`,
+  `Home`/`End` switch pages or worksheets.
+- A loading notice is shown while the IR is being fetched.
+
+Theming hooks: `part="toolbar"`, `badge`, `doc-name`, `tool`, `actions`,
+`zoom-slider`, `zoom-input`, `tabs`, `tab`, `page`, `pager`, `pager-btn`,
+`pager-status`, `loading`, plus the content parts below. Paged documents
+render as a fixed-height preview viewport (`height: var(--owl-height,
+70vh)`, overridable): the toolbar and the navigation pin to the top and
+bottom edges while the pages scroll inside, so the sheet tabs and pager
+stay visible and stable regardless of zoom or content size. Flow documents
+keep their natural height. The whole chrome breathes through
+`padding: var(--owl-pad, 0.7rem 1rem)` on the content root.
+
+## Lazy loading (slice manifests)
+
+Point `src` at an owl slice manifest — the output of `owl -format json-slices`
+(`manifest.json` plus one standalone IR file per worksheet or slide) — and the
+element switches to on-demand loading: the chrome (toolbar, sheet tabs or
+slide pager) is built from the manifest alone, the first slice is fetched
+immediately, the next entry prefetches in the background, and every other
+slice loads when its tab or page is first activated (visited slices stay
+cached for instant revisits). This keeps large workbooks and decks out of one
+big payload: first paint cost is the manifest plus a single slice. A
+manifest with a single slice degrades to ordinary document rendering. The
+`owl-slice` event fires on each activation (`detail.index`, `detail.entry`)
+so a business layer can track progress; `owl-loaded` fires when the first
+view is ready. Programmatic use: `el.loadManifest(manifest, src)`.
+
+## Serving and compression
+
+IR JSON is dominated by repetitive cell grids and compresses extremely well —
+serve it with gzip or brotli enabled (nginx: `gzip on; gzip_types
+application/json;`, Caddy and most cloud load balancers do this by default).
+Measured on the demo fixtures: the xlsx IR drops 35.3 KB → 3.3 KB (-91%),
+the pptx IR 24.7 KB → 3.7 KB (-85%), and the 78 KB component source lands at
+22 KB (-71%); sliced payloads shrink the same way, so a worksheet slice that
+decodes to a few KB crosses the network at a fraction of that. The browser
+decompresses transparently — nothing changes in owl-view.
+
+`demo/server.py` is a zero-dependency demo server that mirrors this in
+production miniature: no-cache headers (safe to iterate) plus transparent
+gzip negotiation. Run it with `npm run demo` (or
+`python3 demo/server.py [port]`) and open http://127.0.0.1:8080/demo/; the
+browser devtools network panel shows the compressed transfer sizes.
+
+## Browser support
+
+owl-view targets evergreen browsers; there is no IE11 or legacy Edge support
+and no polyfill bundle. The binding constraints are CSS `zoom` (the zoom
+controls' core mechanism, interoperable since Firefox 126, May 2024) and
+`::part()` theming hooks (full since Safari 16.4):
+
+| Browser | Baseline | Notes |
+|---|---|---|
+| Chrome / Edge | ≥ 88 | `aspect-ratio` is the oldest requirement |
+| Firefox | ≥ 126 | CSS `zoom`; earlier versions render but zoom controls do nothing |
+| Safari | ≥ 16.4 | `::part()` theming; content renders on 15+ with default theming |
+
+Everything else used — custom elements v1, shadow DOM v1, ES modules,
+`ResizeObserver`, the Fullscreen API, `fetch` — predates those floors. The
+`<dialog>` element appears only in the demo page, not in the component.
+Importing the module in Node (SSR) is safe; registration is guarded by
+`typeof window`.
+
+## Version matrix
+
+owl-view targets the IR schema version (`schema` field of the JSON). The IR
+evolution policy guarantees that newer schemas only add optional fields, so a
+renderer keeps working across minor growth; documents from a **newer** schema
+version than the component supports render with a notice.
+
+| owl-view | owl IR schema |
+|---|---|
+| 0.1.x | schema 1 |
+
+## Rendering scope
+
+owl-view is a content preview for business-layer embedding, not a
+layout-faithful reproduction of the source document. The presentation
+boundary by document kind:
+
+- **Slides and spreadsheets** (IR group kinds `slide`/`sheet`) render as
+  discrete pages with a built-in pager: one slide per page (the page frame
+  keeps the deck's canvas aspect ratio from the IR page facts), one worksheet
+  per page. When the slide's shapes carry provenance bounding boxes
+  (`Prov[].bbox`, populated by owl for decks with explicit or inherited
+  placeholder geometry), shapes are positioned on the slide canvas at their
+  slide coordinates; decks without geometry fall back to flow layout.
+  Worksheet pages render as spreadsheet grids: column-letter and
+  row-number rulers derived from the cells' source coordinates, numeric cells
+  right-aligned, and formula cells re-evaluated by the built-in evaluator
+  (arithmetic, comparisons, `SUM`/`AVERAGE`/`MIN`/`MAX`/`COUNT`/`IF`/… and
+  cell ranges) when the file carries no cached result — files saved by Excel
+  or LibreOffice show their stored values, and the formula stays as the
+  cell's tooltip either way.
+- **Flow documents** (DOCX/ODT/HTML/Markdown/…) carry no page geometry in the
+  IR, so they render as one continuous page. Faithful pagination is not
+  possible from the data and is not faked.
+
+Content model:
+
+- Body layer only (page furniture, speaker notes, watermarks and invisible
+  OCR text layers are omitted).
+- Titles map to `h1`–`h6`; lists to `ol`/`ul` (ordered flag from
+  `md.ordered`); tables render spans, headers, cell styles and cell links;
+  images resolve through `Media` refs; code and formulas render as blocks
+  (LaTeX kept as text in `data-latex`); node and cell links render as
+  anchors.
+- Block styles (font, size, bold/italic/underline/strike, color, highlight,
+  alignment) apply inline.
+- Unknown node types and fields are ignored rather than dropped.
+
+Not rendered: run-level mixed styles inside a paragraph, charts as graphics
+(owl projects them as data tables), canvas-style shape placement (shape
+bounding boxes are present in `Prov` for consumers that want them), printing
+or export. All chrome parts listed above apply to the pager and tabs too.
+
+## Security posture
+
+Content is built with DOM nodes (`createElement`/`textContent`), never HTML
+strings. Link targets are protocol-filtered to http/https/mailto — unfiltered
+`javascript:` targets are a known risk of document preview libraries, and owl
+renders untrusted documents the same way. Color and highlight values are
+validated against the IR contract (`#RGB`/`#RRGGBB`/`#RRGGBBAA`) before
+reaching inline styles. Theming happens through CSS custom properties
+(`--owl-*`) and `::part()` selectors; the content root exposes `part="doc"`,
+blocks expose their element part names.

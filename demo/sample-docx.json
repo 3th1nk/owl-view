@@ -1,0 +1,1772 @@
+{
+ "ext": {},
+ "format": "docx",
+ "media": [
+  {
+   "mime": "image/png",
+   "name": "image1.png",
+   "ref": "media/sample-docx-f3cdb832/image1.png",
+   "sha256": "0457417f72a503e6d0f35a047e224b08a35959820715274b74456a2a9638f9f5",
+   "size": 386
+  }
+ ],
+ "nodes": [
+  {
+   "children": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    12,
+    13,
+    14,
+    15,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    67,
+    68,
+    69,
+    70,
+    72,
+    73,
+    74,
+    75
+   ],
+   "group": {
+    "kind": "root"
+   },
+   "id": 0,
+   "type": "group"
+  },
+  {
+   "id": 1,
+   "layer": "body",
+   "level": 1,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:0"
+      }
+     ]
+    }
+   ],
+   "style": {
+    "bold": true,
+    "color": "#365F91",
+    "font_size": 14
+   },
+   "text": "数据平台操作手册",
+   "type": "title"
+  },
+  {
+   "id": 2,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:1"
+      }
+     ]
+    }
+   ],
+   "style": {
+    "align": "center",
+    "color": "#808080"
+   },
+   "text": "版本 2.4 · 2026 年 12 月 · 数据平台团队",
+   "type": "text"
+  },
+  {
+   "id": 3,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:2"
+      }
+     ]
+    }
+   ],
+   "style": {
+    "align": "center",
+    "color": "#606060"
+   },
+   "text": "本手册面向数据分析师、数据研发与业务自助用户,覆盖接入、建模、取数、质量监控与权限申请的完整流程。",
+   "type": "text"
+  },
+  {
+   "id": 4,
+   "layer": "body",
+   "level": 2,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:3"
+      }
+     ]
+    }
+   ],
+   "style": {
+    "bold": true,
+    "color": "#4F81BD",
+    "font_size": 13
+   },
+   "text": "目录",
+   "type": "section_header"
+  },
+  {
+   "attrs": {
+    "md.ordered": true
+   },
+   "children": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "group": {
+    "kind": "list"
+   },
+   "id": 5,
+   "layer": "body",
+   "type": "group"
+  },
+  {
+   "attrs": {
+    "docx.marker": "1."
+   },
+   "id": 6,
+   "layer": "body",
+   "parent": 5,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:4"
+      }
+     ]
+    }
+   ],
+   "text": "第一章 快速开始",
+   "type": "list_item"
+  },
+  {
+   "attrs": {
+    "docx.marker": "2."
+   },
+   "id": 7,
+   "layer": "body",
+   "parent": 5,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:5"
+      }
+     ]
+    }
+   ],
+   "text": "第二章 数据建模规范",
+   "type": "list_item"
+  },
+  {
+   "attrs": {
+    "docx.marker": "3."
+   },
+   "id": 8,
+   "layer": "body",
+   "parent": 5,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:6"
+      }
+     ]
+    }
+   ],
+   "text": "第三章 自助取数",
+   "type": "list_item"
+  },
+  {
+   "attrs": {
+    "docx.marker": "4."
+   },
+   "id": 9,
+   "layer": "body",
+   "parent": 5,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:7"
+      }
+     ]
+    }
+   ],
+   "text": "第四章 质量监控与告警",
+   "type": "list_item"
+  },
+  {
+   "attrs": {
+    "docx.marker": "5."
+   },
+   "id": 10,
+   "layer": "body",
+   "parent": 5,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:8"
+      }
+     ]
+    }
+   ],
+   "text": "第五章 权限与安全",
+   "type": "list_item"
+  },
+  {
+   "attrs": {
+    "docx.marker": "6."
+   },
+   "id": 11,
+   "layer": "body",
+   "parent": 5,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:9"
+      }
+     ]
+    }
+   ],
+   "text": "第六章 附录",
+   "type": "list_item"
+  },
+  {
+   "id": 12,
+   "layer": "body",
+   "level": 1,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:10"
+      }
+     ]
+    }
+   ],
+   "style": {
+    "bold": true,
+    "color": "#365F91",
+    "font_size": 14
+   },
+   "text": "第一章 快速开始",
+   "type": "title"
+  },
+  {
+   "id": 13,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:11"
+      }
+     ]
+    }
+   ],
+   "style": {
+    "bold": true
+   },
+   "text": "首次使用请先完成账号注册与数据源绑定,本章目标是在 30 分钟内完成首个取数任务。",
+   "type": "text"
+  },
+  {
+   "id": 14,
+   "layer": "body",
+   "level": 2,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:12"
+      }
+     ]
+    }
+   ],
+   "style": {
+    "bold": true,
+    "color": "#4F81BD",
+    "font_size": 13
+   },
+   "text": "1.1 接入准备",
+   "type": "section_header"
+  },
+  {
+   "children": [
+    16,
+    17,
+    18
+   ],
+   "group": {
+    "kind": "list"
+   },
+   "id": 15,
+   "layer": "body",
+   "type": "group"
+  },
+  {
+   "id": 16,
+   "layer": "body",
+   "parent": 15,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:13"
+      }
+     ]
+    }
+   ],
+   "text": "确认已加入至少一个业务空间(空间决定默认数据集与配额)。",
+   "type": "list_item"
+  },
+  {
+   "id": 17,
+   "layer": "body",
+   "parent": 15,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:14"
+      }
+     ]
+    }
+   ],
+   "text": "准备好目标数据库的只读账号,或对象存储的访问凭证。",
+   "type": "list_item"
+  },
+  {
+   "id": 18,
+   "layer": "body",
+   "parent": 15,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:15"
+      }
+     ]
+    }
+   ],
+   "text": "安装最新版 CLI(可选,用于批量任务)。",
+   "type": "list_item"
+  },
+  {
+   "id": 19,
+   "layer": "body",
+   "level": 2,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:16"
+      }
+     ]
+    }
+   ],
+   "style": {
+    "bold": true,
+    "color": "#4F81BD",
+    "font_size": 13
+   },
+   "text": "1.2 核心概念",
+   "type": "section_header"
+  },
+  {
+   "id": 20,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:17"
+      }
+     ]
+    }
+   ],
+   "text": "平台以数据集为最小授权单元,数据集来自同步任务、自助上传或实时订阅三类来源。",
+   "type": "text"
+  },
+  {
+   "id": 21,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:18"
+      }
+     ]
+    }
+   ],
+   "text": "环比增长率按下面的口径计算,看板与报表保持一致:",
+   "type": "text"
+  },
+  {
+   "id": 22,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:19"
+      }
+     ]
+    }
+   ],
+   "text": "r=\\frac{V_{n}-V_{n-1}}{V_{n-1}}",
+   "type": "formula"
+  },
+  {
+   "id": 23,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:20"
+      }
+     ]
+    }
+   ],
+   "text": "其中 V 为当期指标值,天级指标按自然日对齐,月级指标按自然月对齐。",
+   "type": "text"
+  },
+  {
+   "id": 24,
+   "layer": "body",
+   "level": 2,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:21"
+      }
+     ]
+    }
+   ],
+   "style": {
+    "bold": true,
+    "color": "#4F81BD",
+    "font_size": 13
+   },
+   "text": "1.3 第一个查询",
+   "type": "section_header"
+  },
+  {
+   "attrs": {
+    "md.ordered": true
+   },
+   "children": [
+    26,
+    27,
+    28
+   ],
+   "group": {
+    "kind": "list"
+   },
+   "id": 25,
+   "layer": "body",
+   "type": "group"
+  },
+  {
+   "attrs": {
+    "docx.marker": "7."
+   },
+   "id": 26,
+   "layer": "body",
+   "parent": 25,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:22"
+      }
+     ]
+    }
+   ],
+   "text": "在空间首页选择「新建查询」。",
+   "type": "list_item"
+  },
+  {
+   "attrs": {
+    "docx.marker": "8."
+   },
+   "id": 27,
+   "layer": "body",
+   "parent": 25,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:23"
+      }
+     ]
+    }
+   ],
+   "text": "选择目标数据集与时间范围。",
+   "type": "list_item"
+  },
+  {
+   "attrs": {
+    "docx.marker": "9."
+   },
+   "id": 28,
+   "layer": "body",
+   "parent": 25,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:24"
+      }
+     ]
+    }
+   ],
+   "text": "编写 SQL 并执行,结果集支持导出 CSV 与写入报表。",
+   "type": "list_item"
+  },
+  {
+   "id": 29,
+   "layer": "body",
+   "level": 1,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:25"
+      }
+     ]
+    }
+   ],
+   "style": {
+    "bold": true,
+    "color": "#365F91",
+    "font_size": 14
+   },
+   "text": "第二章 数据建模规范",
+   "type": "title"
+  },
+  {
+   "id": 30,
+   "layer": "body",
+   "level": 2,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:26"
+      }
+     ]
+    }
+   ],
+   "style": {
+    "bold": true,
+    "color": "#4F81BD",
+    "font_size": 13
+   },
+   "text": "2.1 分层结构",
+   "type": "section_header"
+  },
+  {
+   "id": 31,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:27"
+      }
+     ]
+    }
+   ],
+   "text": "数仓统一采用 ODS / DWD / DWS / ADS 四层,跨层引用仅允许自上而下。",
+   "type": "text"
+  },
+  {
+   "id": 32,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:28"
+      }
+     ]
+    }
+   ],
+   "table": {
+    "cells": [
+     [
+      {
+       "header": true,
+       "style": {
+        "bold": true
+       },
+       "text": "层级"
+      },
+      {
+       "header": true,
+       "style": {
+        "bold": true
+       },
+       "text": "说明"
+      },
+      {
+       "header": true,
+       "style": {
+        "bold": true
+       },
+       "text": "刷新频率"
+      },
+      {
+       "header": true,
+       "style": {
+        "bold": true
+       },
+       "text": "负责人"
+      }
+     ],
+     [
+      {
+       "text": "ODS"
+      },
+      {
+       "text": "原始数据镜像,不做清洗"
+      },
+      {
+       "text": "分钟级 / 天级"
+      },
+      {
+       "text": "数据研发"
+      }
+     ],
+     [
+      {
+       "text": "DWD"
+      },
+      {
+       "text": "明细事实层,统一清洗口径"
+      },
+      {
+       "text": "小时级"
+      },
+      {
+       "text": "数据研发"
+      }
+     ],
+     [
+      {
+       "text": "DWS"
+      },
+      {
+       "text": "轻度汇总层,面向主题"
+      },
+      {
+       "text": "小时级"
+      },
+      {
+       "text": "数据研发"
+      }
+     ],
+     [
+      {
+       "text": "ADS"
+      },
+      {
+       "text": "应用层,直接服务看板"
+      },
+      {
+       "text": "分钟级"
+      },
+      {
+       "text": "业务分析师"
+      }
+     ]
+    ],
+    "cols": 4,
+    "rows": 5
+   },
+   "type": "table"
+  },
+  {
+   "id": 33,
+   "layer": "body",
+   "level": 2,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:29"
+      }
+     ]
+    }
+   ],
+   "style": {
+    "bold": true,
+    "color": "#4F81BD",
+    "font_size": 13
+   },
+   "text": "2.2 命名与字典",
+   "type": "section_header"
+  },
+  {
+   "id": 34,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:30"
+      }
+     ]
+    }
+   ],
+   "style": {
+    "italic": true
+   },
+   "text": "表名按「层级_主题_粒度」三段式命名;字段语义必须登记到数据字典,未登记字段不允许进入 ADS 层。",
+   "type": "text"
+  },
+  {
+   "id": 35,
+   "layer": "body",
+   "level": 2,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:31"
+      }
+     ]
+    }
+   ],
+   "style": {
+    "bold": true,
+    "color": "#4F81BD",
+    "font_size": 13
+   },
+   "text": "2.3 生命周期",
+   "type": "section_header"
+  },
+  {
+   "id": 36,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:32"
+      }
+     ]
+    }
+   ],
+   "text": "临时表默认 7 天回收;下线表先置为只读 30 天,再归档到冷存储。",
+   "type": "text"
+  },
+  {
+   "id": 37,
+   "layer": "body",
+   "level": 1,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:33"
+      }
+     ]
+    }
+   ],
+   "style": {
+    "bold": true,
+    "color": "#365F91",
+    "font_size": 14
+   },
+   "text": "第三章 自助取数",
+   "type": "title"
+  },
+  {
+   "id": 38,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:34"
+      }
+     ]
+    }
+   ],
+   "text": "自助取数面向有 SQL 能力的业务用户,查询经网关统一限流与审计。",
+   "type": "text"
+  },
+  {
+   "id": 39,
+   "layer": "body",
+   "level": 2,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:35"
+      }
+     ]
+    }
+   ],
+   "style": {
+    "bold": true,
+    "color": "#4F81BD",
+    "font_size": 13
+   },
+   "text": "3.1 查询规范",
+   "type": "section_header"
+  },
+  {
+   "children": [
+    41,
+    42,
+    43
+   ],
+   "group": {
+    "kind": "list"
+   },
+   "id": 40,
+   "layer": "body",
+   "type": "group"
+  },
+  {
+   "id": 41,
+   "layer": "body",
+   "parent": 40,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:36"
+      }
+     ]
+    }
+   ],
+   "text": "单查询默认超时 60 秒,扫描上限 200 GB。",
+   "type": "list_item"
+  },
+  {
+   "id": 42,
+   "layer": "body",
+   "parent": 40,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:37"
+      }
+     ]
+    }
+   ],
+   "text": "禁止 select * 进入生产报表;列清单须显式声明。",
+   "type": "list_item"
+  },
+  {
+   "id": 43,
+   "layer": "body",
+   "parent": 40,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:38"
+      }
+     ]
+    }
+   ],
+   "text": "结果集超过 5 万行时自动分页缓存。",
+   "type": "list_item"
+  },
+  {
+   "id": 44,
+   "layer": "body",
+   "level": 2,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:39"
+      }
+     ]
+    }
+   ],
+   "style": {
+    "bold": true,
+    "color": "#4F81BD",
+    "font_size": 13
+   },
+   "text": "3.2 性能建议",
+   "type": "section_header"
+  },
+  {
+   "id": 45,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:40"
+      }
+     ]
+    }
+   ],
+   "text": "优先命中 DWS 汇总表;大范围过滤条件放在分区列上;避免在 join 键上使用函数。",
+   "type": "text"
+  },
+  {
+   "id": 46,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:41"
+      }
+     ]
+    }
+   ],
+   "table": {
+    "cells": [
+     [
+      {
+       "header": true,
+       "style": {
+        "bold": true
+       },
+       "text": "场景"
+      },
+      {
+       "header": true,
+       "style": {
+        "bold": true
+       },
+       "text": "建议"
+      },
+      {
+       "header": true,
+       "style": {
+        "bold": true
+       },
+       "text": "预期收益"
+      }
+     ],
+     [
+      {
+       "text": "全表扫描"
+      },
+      {
+       "text": "改用分区过滤"
+      },
+      {
+       "style": {
+        "align": "right"
+       },
+       "text": "扫描量降低一个数量级"
+      }
+     ],
+     [
+      {
+       "text": "高频聚合"
+      },
+      {
+       "text": "预聚合到 DWS"
+      },
+      {
+       "style": {
+        "align": "right"
+       },
+       "text": "P99 延迟减半"
+      }
+     ],
+     [
+      {
+       "text": "多维分析"
+      },
+      {
+       "text": "使用物化视图"
+      },
+      {
+       "style": {
+        "align": "right"
+       },
+       "text": "查询排队显著减少"
+      }
+     ]
+    ],
+    "cols": 3,
+    "rows": 4
+   },
+   "type": "table"
+  },
+  {
+   "id": 47,
+   "layer": "body",
+   "level": 1,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:42"
+      }
+     ]
+    }
+   ],
+   "style": {
+    "bold": true,
+    "color": "#365F91",
+    "font_size": 14
+   },
+   "text": "第四章 质量监控与告警",
+   "type": "title"
+  },
+  {
+   "id": 48,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:43"
+      }
+     ]
+    }
+   ],
+   "text": "质量规则按表绑定,命中规则后按分级策略通知值班同学。",
+   "type": "text"
+  },
+  {
+   "id": 49,
+   "layer": "body",
+   "level": 2,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:44"
+      }
+     ]
+    }
+   ],
+   "style": {
+    "bold": true,
+    "color": "#4F81BD",
+    "font_size": 13
+   },
+   "text": "4.1 规则类型",
+   "type": "section_header"
+  },
+  {
+   "children": [
+    51,
+    52,
+    53
+   ],
+   "group": {
+    "kind": "list"
+   },
+   "id": 50,
+   "layer": "body",
+   "type": "group"
+  },
+  {
+   "id": 51,
+   "layer": "body",
+   "parent": 50,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:45"
+      }
+     ]
+    }
+   ],
+   "text": "完整性:行数波动、空值率。",
+   "type": "list_item"
+  },
+  {
+   "id": 52,
+   "layer": "body",
+   "parent": 50,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:46"
+      }
+     ]
+    }
+   ],
+   "text": "及时性:分区产出截止时间。",
+   "type": "list_item"
+  },
+  {
+   "id": 53,
+   "layer": "body",
+   "parent": 50,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:47"
+      }
+     ]
+    }
+   ],
+   "text": "一致性:跨表主键对账。",
+   "type": "list_item"
+  },
+  {
+   "id": 54,
+   "layer": "body",
+   "level": 2,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:48"
+      }
+     ]
+    }
+   ],
+   "style": {
+    "bold": true,
+    "color": "#4F81BD",
+    "font_size": 13
+   },
+   "text": "4.2 告警阈值",
+   "type": "section_header"
+  },
+  {
+   "id": 55,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:49"
+      }
+     ]
+    }
+   ],
+   "text": "核心表默认启用三倍标准差规则,触达即告警:",
+   "type": "text"
+  },
+  {
+   "id": 56,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:50"
+      }
+     ]
+    }
+   ],
+   "text": "alert=\\frac{x-\\mu}{3\\sigma}>1",
+   "type": "formula"
+  },
+  {
+   "id": 57,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:51"
+      }
+     ]
+    }
+   ],
+   "text": "μ 与 σ 按近 30 天分布估计,节假日单独启用日历感知基线。",
+   "type": "text"
+  },
+  {
+   "id": 58,
+   "layer": "body",
+   "level": 2,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:52"
+      }
+     ]
+    }
+   ],
+   "style": {
+    "bold": true,
+    "color": "#4F81BD",
+    "font_size": 13
+   },
+   "text": "4.3 故障分级",
+   "type": "section_header"
+  },
+  {
+   "id": 59,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:53"
+      }
+     ]
+    }
+   ],
+   "table": {
+    "cells": [
+     [
+      {
+       "header": true,
+       "style": {
+        "bold": true
+       },
+       "text": "等级"
+      },
+      {
+       "header": true,
+       "style": {
+        "bold": true
+       },
+       "text": "定义"
+      },
+      {
+       "header": true,
+       "style": {
+        "bold": true
+       },
+       "text": "响应时限"
+      }
+     ],
+     [
+      {
+       "text": "S1"
+      },
+      {
+       "text": "核心链路不可用"
+      },
+      {
+       "style": {
+        "align": "right"
+       },
+       "text": "15 分钟"
+      }
+     ],
+     [
+      {
+       "text": "S2"
+      },
+      {
+       "text": "重要功能受损"
+      },
+      {
+       "style": {
+        "align": "right"
+       },
+       "text": "1 小时"
+      }
+     ],
+     [
+      {
+       "text": "S3"
+      },
+      {
+       "text": "体验问题"
+      },
+      {
+       "style": {
+        "align": "right"
+       },
+       "text": "下一工作日"
+      }
+     ]
+    ],
+    "cols": 3,
+    "rows": 4
+   },
+   "type": "table"
+  },
+  {
+   "id": 60,
+   "layer": "body",
+   "links": [
+    "https://example.com/rc"
+   ],
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:54"
+      }
+     ]
+    }
+   ],
+   "text": "复盘模板与历史案例见 复盘知识库。",
+   "type": "text"
+  },
+  {
+   "id": 61,
+   "layer": "body",
+   "level": 1,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:55"
+      }
+     ]
+    }
+   ],
+   "style": {
+    "bold": true,
+    "color": "#365F91",
+    "font_size": 14
+   },
+   "text": "第五章 权限与安全",
+   "type": "title"
+  },
+  {
+   "id": 62,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:56"
+      }
+     ]
+    }
+   ],
+   "text": "权限模型为「空间 - 数据集 - 列」三级,敏感列默认脱敏,申请后按工单审批生效。",
+   "type": "text"
+  },
+  {
+   "children": [
+    64,
+    65,
+    66
+   ],
+   "group": {
+    "kind": "list"
+   },
+   "id": 63,
+   "layer": "body",
+   "type": "group"
+  },
+  {
+   "id": 64,
+   "layer": "body",
+   "parent": 63,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:57"
+      }
+     ]
+    }
+   ],
+   "text": "申请入口:空间设置 → 权限管理。",
+   "type": "list_item"
+  },
+  {
+   "id": 65,
+   "layer": "body",
+   "parent": 63,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:58"
+      }
+     ]
+    }
+   ],
+   "text": "审批时效:工作日 4 小时内。",
+   "type": "list_item"
+  },
+  {
+   "id": 66,
+   "layer": "body",
+   "parent": 63,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:59"
+      }
+     ]
+    }
+   ],
+   "text": "敏感级定义与脱敏算法见数据字典的密级标注。",
+   "type": "list_item"
+  },
+  {
+   "id": 67,
+   "layer": "body",
+   "links": [
+    "https://example.com/ticket"
+   ],
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:60"
+      }
+     ]
+    }
+   ],
+   "text": "权限申请与工单流转入口:数据平台工单。",
+   "type": "text"
+  },
+  {
+   "id": 68,
+   "layer": "body",
+   "level": 1,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:61"
+      }
+     ]
+    }
+   ],
+   "style": {
+    "bold": true,
+    "color": "#365F91",
+    "font_size": 14
+   },
+   "text": "第六章 附录",
+   "type": "title"
+  },
+  {
+   "id": 69,
+   "layer": "body",
+   "level": 2,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:62"
+      }
+     ]
+    }
+   ],
+   "style": {
+    "bold": true,
+    "color": "#4F81BD",
+    "font_size": 13
+   },
+   "text": "6.1 架构图",
+   "type": "section_header"
+  },
+  {
+   "children": [
+    71
+   ],
+   "id": 70,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:63"
+      }
+     ]
+    }
+   ],
+   "style": {
+    "align": "center"
+   },
+   "type": "text"
+  },
+  {
+   "id": 71,
+   "layer": "body",
+   "media": {
+    "index": 0
+   },
+   "parent": 70,
+   "type": "picture"
+  },
+  {
+   "id": 72,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:64"
+      }
+     ]
+    }
+   ],
+   "style": {
+    "align": "center",
+    "color": "#606060"
+   },
+   "text": "平台数据链路:接入 → 存储 → 计算 → 服务。",
+   "type": "text"
+  },
+  {
+   "id": 73,
+   "layer": "body",
+   "level": 2,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:65"
+      }
+     ]
+    }
+   ],
+   "style": {
+    "bold": true,
+    "color": "#4F81BD",
+    "font_size": 13
+   },
+   "text": "6.2 联系方式",
+   "type": "section_header"
+  },
+  {
+   "id": 74,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:66"
+      }
+     ]
+    }
+   ],
+   "table": {
+    "cells": [
+     [
+      {
+       "header": true,
+       "style": {
+        "bold": true
+       },
+       "text": "事项"
+      },
+      {
+       "header": true,
+       "style": {
+        "bold": true
+       },
+       "text": "渠道"
+      },
+      {
+       "header": true,
+       "style": {
+        "bold": true
+       },
+       "text": "响应"
+      }
+     ],
+     [
+      {
+       "text": "使用咨询"
+      },
+      {
+       "style": {
+        "color": "#0563C1",
+        "underline": "single"
+       },
+       "text": "帮助中心"
+      },
+      {
+       "text": "工作日 2 小时"
+      }
+     ],
+     [
+      {
+       "text": "故障报修"
+      },
+      {
+       "text": "值班电话 / 工单"
+      },
+      {
+       "text": "按分级响应"
+      }
+     ],
+     [
+      {
+       "text": "权限审批"
+      },
+      {
+       "text": "工单系统"
+      },
+      {
+       "text": "4 小时"
+      }
+     ]
+    ],
+    "cols": 3,
+    "rows": 4
+   },
+   "type": "table"
+  },
+  {
+   "id": 75,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "p:67"
+      }
+     ]
+    }
+   ],
+   "style": {
+    "align": "right",
+    "color": "#808080"
+   },
+   "text": "数据平台团队 · 内部资料,请勿外传。",
+   "type": "text"
+  }
+ ],
+ "root": 0,
+ "schema": 1,
+ "source": {
+  "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "name": "sample-docx.docx",
+  "sha256": "f3cdb8329f75bc9758dafbad76de21fd4313fe1487dd8878f4e2fff314a0bca3",
+  "size": 40401
+ }
+}

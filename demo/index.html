@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>owl-view demo</title>
+<style>
+  body { max-width: 960px; margin: 2rem auto; padding: 0 1rem; font-family: system-ui, sans-serif; }
+  h1 { margin-bottom: 0.4rem; }
+  .intro { margin-top: 0; }
+  .intro p { margin: 0.35rem 0; }
+  .intro ul { margin: 0.35rem 0; padding-left: 1.2rem; opacity: 0.85; font-size: 0.92em; }
+  .intro li { margin: 0.15rem 0; }
+  .attachments { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0.8rem; margin-top: 1.2rem; }
+  .file-card {
+    display: flex; align-items: center; gap: 0.8rem; text-align: left;
+    min-width: 0;
+    border: 1px solid #ddd; border-radius: 10px; padding: 0.9rem 1rem;
+    background: #fff; cursor: pointer; font: inherit; color: inherit;
+    transition: box-shadow 0.15s, border-color 0.15s;
+  }
+  .file-card:hover { border-color: #b9c6c2; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+  .file-card:focus-visible { outline: 2px solid #1f6f5c; outline-offset: 2px; }
+  .file-icon { flex: none; width: 40px; height: 40px; }
+  .file-meta { min-width: 0; }
+  .file-title { font-weight: 600; font-size: 0.95em; margin-bottom: 0.15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-sub { font-size: 0.78em; opacity: 0.65; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-actions { margin-left: auto; flex: none; }
+  .file-actions a {
+    font-size: 0.78em; color: #0563C1; text-decoration: none;
+    border: 1px solid #d5dee2; border-radius: 6px; padding: 0.25rem 0.6rem;
+  }
+  .file-actions a:hover { background: #f2f7f6; }
+  dialog#preview {
+    width: min(980px, 94vw); height: min(700px, 92vh);
+    border: 1px solid #ccc; border-radius: 12px; padding: 0;
+    overflow: hidden;
+  }
+  dialog#preview:not([open]) { display: none; }
+  /* Single-bar pattern: the component toolbar IS the dialog header; the
+     business close button is projected into its "actions" slot. */
+  dialog#preview owl-view {
+    display: block; width: 100%; height: 100%;
+    --owl-height: 100%;
+  }
+  .dlg-close {
+    border: none; background: none; cursor: pointer;
+    font-size: 1rem; line-height: 1; padding: 0.3rem 0.5rem; border-radius: 6px; color: #555;
+  }
+  .dlg-close:hover { background: #e8eeec; }
+</style>
+</head>
+<body>
+<h1>owl-view demo</h1>
+<div class="intro">
+  <p>owl-view 是面向业务系统的只读预览组件:owl 负责把文档解析成 IR JSON,组件负责渲染,九种格式(XLSX/DOCX/PPTX/ODT/DOC/PPT/XLS/XLSB/OFD)共用同一套交互。</p>
+  <p>预览外壳开箱即用,业务侧无需编写控件代码:</p>
+  <ul>
+    <li>工具栏:缩放滑条与百分比输入、重置、全屏;</li>
+    <li>导航:Excel 工作表标签页、幻灯片翻页、方向键 / PgUp / PgDn 键盘导航;</li>
+    <li>电子表格:行列标尺、公式实时重算(无缓存值时按继承链求值);</li>
+    <li>PPT:形状按版式坐标定位,字号 / 对齐 / 颜色按占位符样式链还原;</li>
+    <li>分片懒加载:<code>src</code> 指向分片清单(owl CLI <code>-format json-slices</code> 生成)时,工作簿按 sheet、幻灯片按页拆分,首屏只拉取第一片,切换时按需加载并预取相邻片。</li>
+  </ul>
+  <p>典型接入姿势:在附件列表的点击事件里打开对话框、设置 <code>src</code> 即完成预览;关闭、下载等宿主交互留在业务侧。下方即该模式的模拟:</p>
+</div>
+
+<div class="attachments">
+<button class="file-card" data-src="./sample-docx.json?v=3">
+    <svg class="file-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="4" width="24" height="32" rx="4" fill="#2F5496"/><path d="M14 13h12M14 18h12M14 23h8" stroke="#fff" stroke-width="2" fill="none"/></svg>
+    <div class="file-meta">
+      <div class="file-title">数据平台操作手册.docx</div>
+      <div class="file-sub">DOCX · 39.5 KB · 六章 · 含公式与表格</div>
+    </div>
+    <div class="file-actions"><a href="./attachments/sample-docx.docx" download onclick="event.stopPropagation()">下载</a></div>
+  </button>
+
+<button class="file-card" data-src="./sample-doc97.json?v=3">
+    <svg class="file-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="4" width="24" height="32" rx="4" fill="#1B58A8"/><path d="M14 13h12M14 18h12M14 23h8" stroke="#fff" stroke-width="2" fill="none"/></svg>
+    <div class="file-meta">
+      <div class="file-title">Word 97 样式文档.doc</div>
+      <div class="file-sub">DOC · 15.0 KB · 二进制 Word · 样式与列表</div>
+    </div>
+    <div class="file-actions"><a href="./attachments/sample-doc97.doc" download onclick="event.stopPropagation()">下载</a></div>
+  </button>
+
+<button class="file-card" data-src="./sample-pptx.json?v=3">
+    <svg class="file-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="8" width="32" height="24" rx="4" fill="#C55A11"/><path d="M10 15h14M10 21h9" stroke="#fff" stroke-width="2.4" fill="none"/></svg>
+    <div class="file-meta">
+      <div class="file-title">FY2026Q4 季度回顾.pptx</div>
+      <div class="file-sub">PPTX · 45.9 KB · 19 页 · 16:9</div>
+    </div>
+    <div class="file-actions"><a href="./attachments/sample-pptx.pptx" download onclick="event.stopPropagation()">下载</a></div>
+  </button>
+
+<button class="file-card" data-src="./sample-ppt97.json?v=3">
+    <svg class="file-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="8" width="32" height="24" rx="4" fill="#B35309"/><path d="M10 15h14M10 21h9" stroke="#fff" stroke-width="2.4" fill="none"/></svg>
+    <div class="file-meta">
+      <div class="file-title">PowerPoint 97 演示.ppt</div>
+      <div class="file-sub">PPT · 二进制幻灯片 · 标题 / 表格 / 图片</div>
+    </div>
+    <div class="file-actions"><a href="./attachments/sample-ppt97.ppt" download onclick="event.stopPropagation()">下载</a></div>
+  </button>
+
+<button class="file-card" data-src="./sample-xlsx.json?v=3">
+    <svg class="file-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="4" width="32" height="32" rx="5" fill="#1F6F5C"/><path d="M12 14h16M12 20h16M12 26h10M12 14v12M20 14v12M28 14v12" stroke="#fff" stroke-width="2" fill="none"/></svg>
+    <div class="file-meta">
+      <div class="file-title">季度经营数据.xlsx</div>
+      <div class="file-sub">XLSX · 10.1 KB · 4 个工作表 · 含公式</div>
+    </div>
+    <div class="file-actions"><a href="./attachments/sample-xlsx.xlsx" download onclick="event.stopPropagation()">下载</a></div>
+  </button>
+
+<button class="file-card" data-src="./sample-xls97.json?v=3">
+    <svg class="file-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="4" width="32" height="32" rx="5" fill="#0E7A4E"/><path d="M12 14h16M12 20h16M12 26h10M12 14v12M20 14v12M28 14v12" stroke="#fff" stroke-width="2" fill="none"/></svg>
+    <div class="file-meta">
+      <div class="file-title">Excel 97 富文本表格.xls</div>
+      <div class="file-sub">XLS · 5.5 KB · 二进制工作簿 · 富文本单元格</div>
+    </div>
+    <div class="file-actions"><a href="./attachments/sample-xls.xls" download onclick="event.stopPropagation()">下载</a></div>
+  </button>
+
+<button class="file-card" data-src="./sample-sales97.json?v=3">
+    <svg class="file-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="4" width="32" height="32" rx="5" fill="#107C41"/><path d="M12 14h16M12 20h16M12 26h10M12 14v12M20 14v12M28 14v12" stroke="#fff" stroke-width="2" fill="none"/></svg>
+    <div class="file-meta">
+      <div class="file-title">销售数据.xlsb</div>
+      <div class="file-sub">XLSB · 9.3 KB · 二进制工作簿 · 双工作表</div>
+    </div>
+    <div class="file-actions"><a href="./attachments/sample-sales.xlsb" download onclick="event.stopPropagation()">下载</a></div>
+  </button>
+
+<button class="file-card" data-src="./attachments/sample-xlsx-slices/manifest.json?v=1">
+    <svg class="file-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="4" width="32" height="32" rx="5" fill="#1F6F5C"/><path d="M12 14h16M12 20h16M12 26h10M12 14v12M20 14v12M28 14v12" stroke="#fff" stroke-width="2" fill="none"/><circle cx="32" cy="32" r="7" fill="#C55A11" stroke="#fff" stroke-width="1.5"/></svg>
+    <div class="file-meta">
+      <div class="file-title">季度经营数据.xlsx(分片加载)</div>
+      <div class="file-sub">XLSX · manifest + 4 个 sheet 分片 · 点击标签页才拉取对应分片</div>
+    </div>
+    <div class="file-actions"><a href="./attachments/sample-xlsx-slices/manifest.json" download onclick="event.stopPropagation()">清单</a></div>
+  </button>
+
+<button class="file-card" data-src="./attachments/sample-pptx-slices/manifest.json?v=1">
+    <svg class="file-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="8" width="32" height="24" rx="4" fill="#C55A11"/><path d="M10 15h14M10 21h9" stroke="#fff" stroke-width="2.4" fill="none"/><circle cx="32" cy="32" r="7" fill="#1F6F5C" stroke="#fff" stroke-width="1.5"/></svg>
+    <div class="file-meta">
+      <div class="file-title">FY2026Q4 季度回顾.pptx(分片加载)</div>
+      <div class="file-sub">PPTX · manifest + 19 个页面分片 · 翻页时按需拉取并预取下一页</div>
+    </div>
+    <div class="file-actions"><a href="./attachments/sample-pptx-slices/manifest.json" download onclick="event.stopPropagation()">清单</a></div>
+  </button>
+
+<button class="file-card" data-src="./sample-odt.json?v=3">
+    <svg class="file-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="4" width="24" height="32" rx="4" fill="#1F6F5C"/><path d="M14 13h12M14 18h12M14 23h10" stroke="#fff" stroke-width="2" fill="none"/><circle cx="26" cy="26" r="4" fill="#fff"/></svg>
+    <div class="file-meta">
+      <div class="file-title">富文本样式样本.odt</div>
+      <div class="file-sub">ODT · 6.1 KB · 合并表格与排版样式</div>
+    </div>
+    <div class="file-actions"><a href="./attachments/sample-odt-rich.odt" download onclick="event.stopPropagation()">下载</a></div>
+  </button>
+
+<button class="file-card" data-src="./sample-ofd.json?v=3">
+    <svg class="file-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="4" width="24" height="32" rx="4" fill="#B91C1C"/><path d="M14 13h12M14 18h12M14 23h8" stroke="#fff" stroke-width="2" fill="none"/></svg>
+    <div class="file-meta">
+      <div class="file-title">季度经营分析报告.ofd</div>
+      <div class="file-sub">OFD · 3.1 KB · 国产版式格式 · 双页多级字号</div>
+    </div>
+    <div class="file-actions"><a href="./attachments/sample-ofd.ofd" download onclick="event.stopPropagation()">下载</a></div>
+  </button>
+</div>
+
+<dialog id="preview">
+  <owl-view id="preview-view">
+    <button slot="actions" class="dlg-close" id="close-preview" aria-label="关闭" title="关闭">✕</button>
+  </owl-view>
+</dialog>
+
+<script>
+  const dialog = document.getElementById('preview');
+  const view = document.getElementById('preview-view');
+  document.querySelectorAll('.file-card').forEach((card) => {
+    card.addEventListener('click', () => {
+      const src = card.dataset.src;
+      if (view.getAttribute('src') !== src) {
+        view.setAttribute('src', src); // attribute change triggers the fetch+render
+      }
+      dialog.showModal();
+    });
+  });
+  document.getElementById('close-preview').addEventListener('click', () => dialog.close());
+</script>
+
+<script type="module" src="../src/owl-view.js?v=4"></script>
+</body>
+</html>

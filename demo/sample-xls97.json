@@ -1,0 +1,96 @@
+{
+ "ext": {},
+ "format": "xls",
+ "nodes": [
+  {
+   "children": [
+    1
+   ],
+   "group": {
+    "kind": "root"
+   },
+   "id": 0,
+   "type": "group"
+  },
+  {
+   "children": [
+    2
+   ],
+   "group": {
+    "kind": "sheet",
+    "label": "Sheet1"
+   },
+   "id": 1,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "sheet",
+       "value": "Sheet1"
+      }
+     ]
+    }
+   ],
+   "type": "group"
+  },
+  {
+   "id": 2,
+   "layer": "body",
+   "parent": 1,
+   "table": {
+    "cells": [
+     [
+      {
+       "attrs": {
+        "xls.rich_runs": [
+         {
+          "bold": true,
+          "font_name": "Arial",
+          "font_size": 10,
+          "start": 0
+         },
+         {
+          "font_name": "Arial",
+          "font_size": 10,
+          "start": 4
+         },
+         {
+          "font_name": "Arial",
+          "font_size": 10,
+          "italic": true,
+          "start": 11
+         }
+        ]
+       },
+       "style": {
+        "bold": true,
+        "font_name": "Arial",
+        "font_size": 10
+       },
+       "text": "Bold plain Italic"
+      },
+      {
+       "style": {
+        "font_name": "Arial",
+        "font_size": 10
+       },
+       "text": "Plain cell"
+      }
+     ]
+    ],
+    "cols": 2,
+    "rows": 1
+   },
+   "type": "table"
+  }
+ ],
+ "root": 0,
+ "schema": 1,
+ "source": {
+  "mime": "application/vnd.ms-excel",
+  "name": "xls/sample-xls-richtext.xls",
+  "sha256": "499ef9387da0e761eb3d00c316d8fae732b216378efb4554096edbd68ac10b48",
+  "size": 5632
+ }
+}

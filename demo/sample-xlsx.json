@@ -1,0 +1,1576 @@
+{
+  "ext": {},
+  "format": "xlsx",
+  "nodes": [
+    {
+      "children": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "group": {
+        "kind": "root"
+      },
+      "id": 0,
+      "type": "group"
+    },
+    {
+      "attrs": {
+        "xlsx.hasLinks": true
+      },
+      "children": [
+        2
+      ],
+      "group": {
+        "kind": "sheet",
+        "label": "摘要"
+      },
+      "id": 1,
+      "layer": "body",
+      "prov": [
+        {
+          "locators": [
+            {
+              "kind": "sheet",
+              "value": "摘要"
+            }
+          ]
+        }
+      ],
+      "type": "group"
+    },
+    {
+      "id": 2,
+      "layer": "body",
+      "parent": 1,
+      "table": {
+        "cells": [
+          [
+            {
+              "colspan": 5,
+              "header": true,
+              "rowspan": 1,
+              "style_ref": 0,
+              "text": "FY2026 Q4 经营摘要"
+            },
+            {},
+            {},
+            {},
+            {}
+          ],
+          [
+            {
+              "colspan": 5,
+              "rowspan": 1,
+              "style_ref": 1,
+              "text": "数据截至 2026-12-28 · 口径以数据平台字典为准"
+            },
+            {},
+            {},
+            {},
+            {}
+          ],
+          [
+            {
+              "column": 1,
+              "row": 4,
+              "style_ref": 2,
+              "text": "指标"
+            },
+            {
+              "column": 2,
+              "row": 4,
+              "style_ref": 2,
+              "text": "10 月"
+            },
+            {
+              "column": 3,
+              "row": 4,
+              "style_ref": 2,
+              "text": "11 月"
+            },
+            {
+              "column": 4,
+              "row": 4,
+              "style_ref": 2,
+              "text": "12 月"
+            },
+            {
+              "column": 5,
+              "row": 4,
+              "style_ref": 2,
+              "text": "季度小计"
+            }
+          ],
+          [
+            {
+              "column": 1,
+              "row": 5,
+              "style_ref": 3,
+              "text": "新增用户"
+            },
+            {
+              "column": 2,
+              "row": 5,
+              "style_ref": 4,
+              "text": "28451"
+            },
+            {
+              "column": 3,
+              "row": 5,
+              "style_ref": 4,
+              "text": "31208"
+            },
+            {
+              "column": 4,
+              "row": 5,
+              "style_ref": 4,
+              "text": "35672"
+            },
+            {
+              "column": 5,
+              "formula": "SUM(B5:D5)",
+              "row": 5,
+              "style_ref": 5
+            }
+          ],
+          [
+            {
+              "column": 1,
+              "row": 6,
+              "style_ref": 3,
+              "text": "活跃用户"
+            },
+            {
+              "column": 2,
+              "row": 6,
+              "style_ref": 4,
+              "text": "102340"
+            },
+            {
+              "column": 3,
+              "row": 6,
+              "style_ref": 4,
+              "text": "113987"
+            },
+            {
+              "column": 4,
+              "row": 6,
+              "style_ref": 4,
+              "text": "128301"
+            },
+            {
+              "column": 5,
+              "formula": "SUM(B6:D6)",
+              "row": 6,
+              "style_ref": 5
+            }
+          ],
+          [
+            {
+              "column": 1,
+              "row": 7,
+              "style_ref": 3,
+              "text": "付费订单"
+            },
+            {
+              "column": 2,
+              "row": 7,
+              "style_ref": 4,
+              "text": "8236"
+            },
+            {
+              "column": 3,
+              "row": 7,
+              "style_ref": 4,
+              "text": "9104"
+            },
+            {
+              "column": 4,
+              "row": 7,
+              "style_ref": 4,
+              "text": "10752"
+            },
+            {
+              "column": 5,
+              "formula": "SUM(B7:D7)",
+              "row": 7,
+              "style_ref": 5
+            }
+          ],
+          [
+            {
+              "column": 1,
+              "row": 8,
+              "style_ref": 3,
+              "text": "GMV(元)"
+            },
+            {
+              "column": 2,
+              "row": 8,
+              "style_ref": 6,
+              "text": "¥1,284,300",
+              "value": "1284300"
+            },
+            {
+              "column": 3,
+              "row": 8,
+              "style_ref": 6,
+              "text": "¥1,412,650",
+              "value": "1412650"
+            },
+            {
+              "column": 4,
+              "row": 8,
+              "style_ref": 6,
+              "text": "¥1,689,220",
+              "value": "1689220"
+            },
+            {
+              "column": 5,
+              "formula": "SUM(B8:D8)",
+              "number_format": "\"¥\"#,##0",
+              "row": 8,
+              "style": {
+                "align": "right",
+                "bold": true,
+                "font_name": "微软雅黑",
+                "font_size": 10
+              }
+            }
+          ],
+          [
+            {
+              "column": 1,
+              "row": 10,
+              "style_ref": 7,
+              "text": "实时看板:"
+            },
+            {
+              "column": 2,
+              "links": [
+                "https://example.com/dashboard"
+              ],
+              "row": 10,
+              "style_ref": 7,
+              "text": "dashboard.example.com"
+            },
+            {},
+            {},
+            {}
+          ],
+          [
+            {
+              "attrs": {
+                "xlsx.rich_runs": [
+                  {
+                    "bold": true,
+                    "font_name": "微软雅黑",
+                    "font_size": 10,
+                    "start": 0
+                  },
+                  {
+                    "start": 3
+                  }
+                ]
+              },
+              "colspan": 5,
+              "column": 1,
+              "row": 12,
+              "rowspan": 1,
+              "style_ref": 8,
+              "text": "提示:付费口径 11 月起含订阅预收,环比数据已做同口径修正。"
+            },
+            {},
+            {},
+            {},
+            {}
+          ]
+        ],
+        "cols": 5,
+        "rows": 9
+      },
+      "type": "table"
+    },
+    {
+      "children": [
+        4
+      ],
+      "group": {
+        "kind": "sheet",
+        "label": "月度明细"
+      },
+      "id": 3,
+      "layer": "body",
+      "prov": [
+        {
+          "locators": [
+            {
+              "kind": "sheet",
+              "value": "月度明细"
+            }
+          ]
+        }
+      ],
+      "type": "group"
+    },
+    {
+      "id": 4,
+      "layer": "body",
+      "parent": 3,
+      "table": {
+        "cells": [
+          [
+            {
+              "colspan": 8,
+              "header": true,
+              "rowspan": 1,
+              "style_ref": 0,
+              "text": "月度渠道明细"
+            },
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {}
+          ],
+          [
+            {
+              "colspan": 8,
+              "rowspan": 1,
+              "style_ref": 1,
+              "text": "渠道口径:归因窗口 7 天"
+            },
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {}
+          ],
+          [
+            {
+              "column": 1,
+              "row": 4,
+              "style_ref": 2,
+              "text": "月份"
+            },
+            {
+              "column": 2,
+              "row": 4,
+              "style_ref": 2,
+              "text": "渠道"
+            },
+            {
+              "column": 3,
+              "row": 4,
+              "style_ref": 2,
+              "text": "新增用户"
+            },
+            {
+              "column": 4,
+              "row": 4,
+              "style_ref": 2,
+              "text": "活跃用户"
+            },
+            {
+              "column": 5,
+              "row": 4,
+              "style_ref": 2,
+              "text": "付费率"
+            },
+            {
+              "column": 6,
+              "row": 4,
+              "style_ref": 2,
+              "text": "GMV(元)"
+            },
+            {
+              "column": 7,
+              "row": 4,
+              "style_ref": 2,
+              "text": "环比"
+            },
+            {
+              "column": 8,
+              "row": 4,
+              "style_ref": 2,
+              "text": "备注"
+            }
+          ],
+          [
+            {
+              "colspan": 1,
+              "column": 1,
+              "row": 5,
+              "rowspan": 4,
+              "style_ref": 2,
+              "text": "2026-10"
+            },
+            {
+              "column": 2,
+              "row": 5,
+              "style_ref": 8,
+              "text": "自然流量"
+            },
+            {
+              "column": 3,
+              "row": 5,
+              "style_ref": 4,
+              "text": "12"
+            },
+            {
+              "column": 4,
+              "row": 5,
+              "style_ref": 4,
+              "text": "4000"
+            },
+            {
+              "column": 5,
+              "row": 5,
+              "style_ref": 9,
+              "text": "5.1%",
+              "value": "0.051"
+            },
+            {
+              "column": 6,
+              "row": 5,
+              "style_ref": 6,
+              "text": "¥381,200",
+              "value": "381200"
+            },
+            {
+              "column": 7,
+              "row": 5,
+              "style_ref": 10,
+              "text": "—"
+            },
+            {
+              "column": 8,
+              "row": 5,
+              "style_ref": 8
+            }
+          ],
+          [
+            {},
+            {
+              "column": 2,
+              "row": 6,
+              "style_ref": 8,
+              "text": "活动拉新"
+            },
+            {
+              "column": 3,
+              "row": 6,
+              "style_ref": 4,
+              "text": "9"
+            },
+            {
+              "column": 4,
+              "row": 6,
+              "style_ref": 4,
+              "text": "3500"
+            },
+            {
+              "column": 5,
+              "row": 6,
+              "style_ref": 9,
+              "text": "4.4%",
+              "value": "0.044"
+            },
+            {
+              "column": 6,
+              "row": 6,
+              "style_ref": 6,
+              "text": "¥296,400",
+              "value": "296400"
+            },
+            {
+              "column": 7,
+              "row": 6,
+              "style_ref": 10,
+              "text": "—"
+            },
+            {
+              "column": 8,
+              "row": 6,
+              "style_ref": 8
+            }
+          ],
+          [
+            {},
+            {
+              "column": 2,
+              "row": 7,
+              "style_ref": 8,
+              "text": "渠道合作"
+            },
+            {
+              "column": 3,
+              "row": 7,
+              "style_ref": 4,
+              "text": "4"
+            },
+            {
+              "column": 4,
+              "row": 7,
+              "style_ref": 4,
+              "text": "1500"
+            },
+            {
+              "column": 5,
+              "row": 7,
+              "style_ref": 9,
+              "text": "3.2%",
+              "value": "0.032"
+            },
+            {
+              "column": 6,
+              "row": 7,
+              "style_ref": 6,
+              "text": "¥121,800",
+              "value": "121800"
+            },
+            {
+              "column": 7,
+              "row": 7,
+              "style_ref": 10,
+              "text": "—"
+            },
+            {
+              "column": 8,
+              "row": 7,
+              "style_ref": 8
+            }
+          ],
+          [
+            {},
+            {
+              "column": 2,
+              "row": 8,
+              "style_ref": 8,
+              "text": "老客召回"
+            },
+            {
+              "column": 3,
+              "row": 8,
+              "style_ref": 4,
+              "text": "3"
+            },
+            {
+              "column": 4,
+              "row": 8,
+              "style_ref": 4,
+              "text": "1200"
+            },
+            {
+              "column": 5,
+              "row": 8,
+              "style_ref": 9,
+              "text": "6.3%",
+              "value": "0.063"
+            },
+            {
+              "column": 6,
+              "row": 8,
+              "style_ref": 6,
+              "text": "¥484,900",
+              "value": "484900"
+            },
+            {
+              "column": 7,
+              "row": 8,
+              "style_ref": 11,
+              "text": "+8.0%",
+              "value": "0.08"
+            },
+            {
+              "column": 8,
+              "row": 8,
+              "style_ref": 8
+            }
+          ],
+          [
+            {
+              "colspan": 1,
+              "column": 1,
+              "row": 9,
+              "rowspan": 4,
+              "style_ref": 2,
+              "text": "2026-11"
+            },
+            {
+              "column": 2,
+              "row": 9,
+              "style_ref": 8,
+              "text": "自然流量"
+            },
+            {
+              "column": 3,
+              "row": 9,
+              "style_ref": 4,
+              "text": "10"
+            },
+            {
+              "column": 4,
+              "row": 9,
+              "style_ref": 4,
+              "text": "4200"
+            },
+            {
+              "column": 5,
+              "row": 9,
+              "style_ref": 9,
+              "text": "5.5%",
+              "value": "0.055"
+            },
+            {
+              "column": 6,
+              "row": 9,
+              "style_ref": 6,
+              "text": "¥431,800",
+              "value": "431800"
+            },
+            {
+              "column": 7,
+              "row": 9,
+              "style_ref": 11,
+              "text": "+13.0%",
+              "value": "0.13"
+            },
+            {
+              "column": 8,
+              "row": 9,
+              "style_ref": 8
+            }
+          ],
+          [
+            {},
+            {
+              "column": 2,
+              "row": 10,
+              "style_ref": 8,
+              "text": "活动拉新"
+            },
+            {
+              "column": 3,
+              "row": 10,
+              "style_ref": 4,
+              "text": "6"
+            },
+            {
+              "column": 4,
+              "row": 10,
+              "style_ref": 4,
+              "text": "1800"
+            },
+            {
+              "column": 5,
+              "row": 10,
+              "style_ref": 9,
+              "text": "3.7%",
+              "value": "0.037"
+            },
+            {
+              "column": 6,
+              "row": 10,
+              "style_ref": 6,
+              "text": "¥156,700",
+              "value": "156700"
+            },
+            {
+              "column": 7,
+              "row": 10,
+              "style_ref": 11,
+              "text": "+29.0%",
+              "value": "0.29"
+            },
+            {
+              "column": 8,
+              "row": 10,
+              "style_ref": 8
+            }
+          ],
+          [
+            {},
+            {
+              "column": 2,
+              "row": 11,
+              "style_ref": 8,
+              "text": "渠道合作"
+            },
+            {
+              "column": 3,
+              "row": 11,
+              "style_ref": 4,
+              "text": "4"
+            },
+            {
+              "column": 4,
+              "row": 11,
+              "style_ref": 4,
+              "text": "1400"
+            },
+            {
+              "column": 5,
+              "row": 11,
+              "style_ref": 9,
+              "text": "6.9%",
+              "value": "0.06900000000000001"
+            },
+            {
+              "column": 6,
+              "row": 11,
+              "style_ref": 6,
+              "text": "¥554,300",
+              "value": "554300"
+            },
+            {
+              "column": 7,
+              "row": 11,
+              "style_ref": 11,
+              "text": "+14.0%",
+              "value": "0.14"
+            },
+            {
+              "column": 8,
+              "row": 11,
+              "style_ref": 8
+            }
+          ],
+          [
+            {},
+            {
+              "column": 2,
+              "row": 12,
+              "style_ref": 8,
+              "text": "老客召回"
+            },
+            {
+              "column": 3,
+              "row": 12,
+              "style_ref": 4,
+              "text": "4"
+            },
+            {
+              "column": 4,
+              "row": 12,
+              "style_ref": 4,
+              "text": "1400"
+            },
+            {
+              "column": 5,
+              "row": 12,
+              "style_ref": 9,
+              "text": "5.8%",
+              "value": "0.058"
+            },
+            {
+              "column": 6,
+              "row": 12,
+              "style_ref": 6,
+              "text": "¥470,000",
+              "value": "470000"
+            },
+            {
+              "column": 7,
+              "row": 12,
+              "style_ref": 11,
+              "text": "-3.0%",
+              "value": "-0.03"
+            },
+            {
+              "column": 8,
+              "row": 12,
+              "style_ref": 8
+            }
+          ],
+          [
+            {
+              "colspan": 1,
+              "column": 1,
+              "row": 13,
+              "rowspan": 4,
+              "style_ref": 2,
+              "text": "2026-12"
+            },
+            {
+              "column": 2,
+              "row": 13,
+              "style_ref": 8,
+              "text": "自然流量"
+            },
+            {
+              "column": 3,
+              "row": 13,
+              "style_ref": 4,
+              "text": "13"
+            },
+            {
+              "column": 4,
+              "row": 13,
+              "style_ref": 4,
+              "text": "4500"
+            },
+            {
+              "column": 5,
+              "row": 13,
+              "style_ref": 9,
+              "text": "5.8%",
+              "value": "0.058"
+            },
+            {
+              "column": 6,
+              "row": 13,
+              "style_ref": 6,
+              "text": "¥472,100",
+              "value": "472100"
+            },
+            {
+              "column": 7,
+              "row": 13,
+              "style_ref": 11,
+              "text": "+23.0%",
+              "value": "0.23"
+            },
+            {
+              "column": 8,
+              "row": 13,
+              "style_ref": 8
+            }
+          ],
+          [
+            {},
+            {
+              "column": 2,
+              "row": 14,
+              "style_ref": 8,
+              "text": "活动拉新"
+            },
+            {
+              "column": 3,
+              "row": 14,
+              "style_ref": 4,
+              "text": "11"
+            },
+            {
+              "column": 4,
+              "row": 14,
+              "style_ref": 4,
+              "text": "4600"
+            },
+            {
+              "column": 5,
+              "row": 14,
+              "style_ref": 9,
+              "text": "4.9%",
+              "value": "0.049"
+            },
+            {
+              "column": 6,
+              "row": 14,
+              "style_ref": 6,
+              "text": "¥402,600",
+              "value": "402600"
+            },
+            {
+              "column": 7,
+              "row": 14,
+              "style_ref": 11,
+              "text": "+19.0%",
+              "value": "0.19"
+            },
+            {
+              "column": 8,
+              "row": 14,
+              "style_ref": 8
+            }
+          ],
+          [
+            {},
+            {
+              "column": 2,
+              "row": 15,
+              "style_ref": 8,
+              "text": "渠道合作"
+            },
+            {
+              "column": 3,
+              "row": 15,
+              "style_ref": 4,
+              "text": "6"
+            },
+            {
+              "column": 4,
+              "row": 15,
+              "style_ref": 4,
+              "text": "2100"
+            },
+            {
+              "column": 5,
+              "row": 15,
+              "style_ref": 9,
+              "text": "4.1%",
+              "value": "0.041"
+            },
+            {
+              "column": 6,
+              "row": 15,
+              "style_ref": 6,
+              "text": "¥188,900",
+              "value": "188900"
+            },
+            {
+              "column": 7,
+              "row": 15,
+              "style_ref": 11,
+              "text": "+21.0%",
+              "value": "0.21"
+            },
+            {
+              "column": 8,
+              "row": 15,
+              "style_ref": 8
+            }
+          ],
+          [
+            {},
+            {
+              "column": 2,
+              "row": 16,
+              "style_ref": 8,
+              "text": "老客召回"
+            },
+            {
+              "column": 3,
+              "row": 16,
+              "style_ref": 4,
+              "text": "6"
+            },
+            {
+              "column": 4,
+              "row": 16,
+              "style_ref": 4,
+              "text": "1600"
+            },
+            {
+              "column": 5,
+              "row": 16,
+              "style_ref": 9,
+              "text": "7.1%",
+              "value": "0.07099999999999999"
+            },
+            {
+              "column": 6,
+              "row": 16,
+              "style_ref": 6,
+              "text": "¥625,600",
+              "value": "625600"
+            },
+            {
+              "column": 7,
+              "row": 16,
+              "style_ref": 11,
+              "text": "+13.0%",
+              "value": "0.13"
+            },
+            {
+              "attrs": {
+                "xlsx.rich_runs": [
+                  {
+                    "bold": true,
+                    "font_name": "微软雅黑",
+                    "font_size": 10,
+                    "start": 0
+                  },
+                  {
+                    "start": 2
+                  }
+                ]
+              },
+              "column": 8,
+              "row": 16,
+              "style_ref": 8,
+              "text": "低:外环投放暂停两周。"
+            }
+          ]
+        ],
+        "cols": 8,
+        "rows": 15
+      },
+      "type": "table"
+    },
+    {
+      "attrs": {
+        "xlsx.hasLinks": true
+      },
+      "children": [
+        6
+      ],
+      "group": {
+        "kind": "sheet",
+        "label": "渠道转化"
+      },
+      "id": 5,
+      "layer": "body",
+      "prov": [
+        {
+          "locators": [
+            {
+              "kind": "sheet",
+              "value": "渠道转化"
+            }
+          ]
+        }
+      ],
+      "type": "group"
+    },
+    {
+      "id": 6,
+      "layer": "body",
+      "parent": 5,
+      "table": {
+        "cells": [
+          [
+            {
+              "colspan": 4,
+              "header": true,
+              "rowspan": 1,
+              "style_ref": 0,
+              "text": "渠道投放效率"
+            },
+            {},
+            {},
+            {}
+          ],
+          [
+            {
+              "colspan": 4,
+              "rowspan": 1,
+              "style_ref": 1,
+              "text": "CPA = 投放费用 / 新增用户"
+            },
+            {},
+            {},
+            {}
+          ],
+          [
+            {
+              "column": 1,
+              "row": 4,
+              "style_ref": 2,
+              "text": "渠道"
+            },
+            {
+              "column": 2,
+              "row": 4,
+              "style_ref": 2,
+              "text": "CPA(元)"
+            },
+            {
+              "column": 3,
+              "row": 4,
+              "style_ref": 2,
+              "text": "转化率"
+            },
+            {
+              "column": 4,
+              "row": 4,
+              "style_ref": 2,
+              "text": "ROI"
+            }
+          ],
+          [
+            {
+              "column": 1,
+              "row": 5,
+              "style_ref": 3,
+              "text": "自然流量"
+            },
+            {
+              "column": 2,
+              "row": 5,
+              "style_ref": 12,
+              "text": "—"
+            },
+            {
+              "column": 3,
+              "row": 5,
+              "style_ref": 9,
+              "text": "5.1%",
+              "value": "0.051"
+            },
+            {
+              "column": 4,
+              "row": 5,
+              "style_ref": 12,
+              "text": "—"
+            }
+          ],
+          [
+            {
+              "column": 1,
+              "row": 6,
+              "style_ref": 3,
+              "text": "活动拉新"
+            },
+            {
+              "column": 2,
+              "row": 6,
+              "style_ref": 12,
+              "text": "18.6"
+            },
+            {
+              "column": 3,
+              "row": 6,
+              "style_ref": 9,
+              "text": "5.5%",
+              "value": "0.055"
+            },
+            {
+              "column": 4,
+              "row": 6,
+              "style_ref": 12,
+              "text": "2.4"
+            }
+          ],
+          [
+            {
+              "column": 1,
+              "row": 7,
+              "style_ref": 3,
+              "text": "渠道合作"
+            },
+            {
+              "column": 2,
+              "row": 7,
+              "style_ref": 12,
+              "text": "31.2"
+            },
+            {
+              "column": 3,
+              "row": 7,
+              "style_ref": 9,
+              "text": "3.7%",
+              "value": "0.037"
+            },
+            {
+              "column": 4,
+              "row": 7,
+              "style_ref": 12,
+              "text": "1.6"
+            }
+          ],
+          [
+            {
+              "column": 1,
+              "row": 8,
+              "style_ref": 3,
+              "text": "老客召回"
+            },
+            {
+              "column": 2,
+              "row": 8,
+              "style_ref": 12,
+              "text": "8.9"
+            },
+            {
+              "column": 3,
+              "row": 8,
+              "style_ref": 9,
+              "text": "7.1%",
+              "value": "0.07099999999999999"
+            },
+            {
+              "column": 4,
+              "row": 8,
+              "style_ref": 12,
+              "text": "4.1"
+            }
+          ],
+          [
+            {
+              "column": 1,
+              "row": 9,
+              "style_ref": 7,
+              "text": "投放明细:"
+            },
+            {
+              "column": 2,
+              "links": [
+                "https://example.com/ads"
+              ],
+              "row": 9,
+              "style_ref": 7,
+              "text": "ads.example.com"
+            },
+            {},
+            {}
+          ]
+        ],
+        "cols": 4,
+        "rows": 8
+      },
+      "type": "table"
+    },
+    {
+      "children": [
+        8
+      ],
+      "group": {
+        "kind": "sheet",
+        "label": "历史对比"
+      },
+      "id": 7,
+      "layer": "body",
+      "prov": [
+        {
+          "locators": [
+            {
+              "kind": "sheet",
+              "value": "历史对比"
+            }
+          ]
+        }
+      ],
+      "type": "group"
+    },
+    {
+      "id": 8,
+      "layer": "body",
+      "parent": 7,
+      "table": {
+        "cells": [
+          [
+            {
+              "colspan": 5,
+              "header": true,
+              "rowspan": 1,
+              "style_ref": 0,
+              "text": "季度对比"
+            },
+            {},
+            {},
+            {},
+            {}
+          ],
+          [
+            {
+              "colspan": 5,
+              "rowspan": 1,
+              "style_ref": 1,
+              "text": "数据来自财务口径,与业务口径差异见脚注"
+            },
+            {},
+            {},
+            {},
+            {}
+          ],
+          [
+            {
+              "column": 1,
+              "row": 4,
+              "style_ref": 2,
+              "text": "指标"
+            },
+            {
+              "column": 2,
+              "row": 4,
+              "style_ref": 2,
+              "text": "Q3"
+            },
+            {
+              "column": 3,
+              "row": 4,
+              "style_ref": 2,
+              "text": "Q4"
+            },
+            {
+              "column": 4,
+              "row": 4,
+              "style_ref": 2,
+              "text": "差额"
+            },
+            {
+              "column": 5,
+              "row": 4,
+              "style_ref": 2,
+              "text": "环比"
+            }
+          ],
+          [
+            {
+              "column": 1,
+              "row": 5,
+              "style_ref": 3,
+              "text": "GMV(万元)"
+            },
+            {
+              "column": 2,
+              "row": 5,
+              "style_ref": 13,
+              "text": "1236.4"
+            },
+            {
+              "column": 3,
+              "row": 5,
+              "style_ref": 13,
+              "text": "1532.9"
+            },
+            {
+              "column": 4,
+              "formula": "C5-B5",
+              "row": 5,
+              "style_ref": 13
+            },
+            {
+              "column": 5,
+              "formula": "IF(B5=0,\"—\",C5/B5-1)",
+              "row": 5,
+              "style_ref": 9
+            }
+          ],
+          [
+            {
+              "column": 1,
+              "row": 6,
+              "style_ref": 3,
+              "text": "活跃用户(万)"
+            },
+            {
+              "column": 2,
+              "row": 6,
+              "style_ref": 14,
+              "text": "9.62"
+            },
+            {
+              "column": 3,
+              "row": 6,
+              "style_ref": 14,
+              "text": "12.83"
+            },
+            {
+              "column": 4,
+              "formula": "C6-B6",
+              "row": 6,
+              "style_ref": 14
+            },
+            {
+              "column": 5,
+              "formula": "IF(B6=0,\"—\",C6/B6-1)",
+              "row": 6,
+              "style_ref": 9
+            }
+          ],
+          [
+            {
+              "column": 1,
+              "row": 7,
+              "style_ref": 3,
+              "text": "付费转化率"
+            },
+            {
+              "column": 2,
+              "row": 7,
+              "style_ref": 9,
+              "text": "6.8%",
+              "value": "0.068"
+            },
+            {
+              "column": 3,
+              "row": 7,
+              "style_ref": 9,
+              "text": "8.1%",
+              "value": "0.081"
+            },
+            {
+              "column": 4,
+              "formula": "C7-B7",
+              "row": 7,
+              "style_ref": 9
+            },
+            {
+              "column": 5,
+              "formula": "IF(B7=0,\"—\",C7/B7-1)",
+              "row": 7,
+              "style_ref": 9
+            }
+          ],
+          [
+            {
+              "column": 1,
+              "row": 8,
+              "style_ref": 3,
+              "text": "退款率"
+            },
+            {
+              "column": 2,
+              "row": 8,
+              "style_ref": 9,
+              "text": "2.1%",
+              "value": "0.021"
+            },
+            {
+              "column": 3,
+              "row": 8,
+              "style_ref": 9,
+              "text": "1.7%",
+              "value": "0.017"
+            },
+            {
+              "column": 4,
+              "formula": "C8-B8",
+              "row": 8,
+              "style_ref": 9
+            },
+            {
+              "column": 5,
+              "formula": "IF(B8=0,\"—\",C8/B8-1)",
+              "row": 8,
+              "style_ref": 9
+            }
+          ]
+        ],
+        "cols": 5,
+        "rows": 7
+      },
+      "type": "table"
+    }
+  ],
+  "root": 0,
+  "schema": 1,
+  "source": {
+    "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "name": "/Users/tantao/workspace/personal/owl-view/demo/attachments/sample-xlsx.xlsx",
+    "sha256": "302a2090128dd28eaeb875bcc7a40e953a83c7d9803a259a9e646f3e80125bb5",
+    "size": 10313
+  },
+  "styles": [
+    {
+      "number_format": "General",
+      "style": {
+        "align": "center",
+        "bold": true,
+        "font_name": "微软雅黑",
+        "font_size": 14
+      }
+    },
+    {
+      "number_format": "General",
+      "style": {
+        "align": "center",
+        "font_name": "微软雅黑",
+        "font_size": 10,
+        "italic": true
+      }
+    },
+    {
+      "number_format": "General",
+      "style": {
+        "align": "center",
+        "bold": true,
+        "font_name": "微软雅黑",
+        "font_size": 10
+      }
+    },
+    {
+      "number_format": "General",
+      "style": {
+        "bold": true,
+        "font_name": "微软雅黑",
+        "font_size": 10
+      }
+    },
+    {
+      "number_format": "#,##0",
+      "style": {
+        "align": "right",
+        "font_name": "Calibri",
+        "font_size": 11
+      }
+    },
+    {
+      "number_format": "#,##0",
+      "style": {
+        "align": "right",
+        "bold": true,
+        "font_name": "微软雅黑",
+        "font_size": 10
+      }
+    },
+    {
+      "number_format": "\"¥\"#,##0",
+      "style": {
+        "align": "right",
+        "font_name": "Calibri",
+        "font_size": 11
+      }
+    },
+    {
+      "number_format": "General",
+      "style": {
+        "font_name": "微软雅黑",
+        "font_size": 10
+      }
+    },
+    {
+      "number_format": "General",
+      "style": {
+        "font_name": "Calibri",
+        "font_size": 11
+      }
+    },
+    {
+      "number_format": "0.0%",
+      "style": {
+        "align": "right",
+        "font_name": "Calibri",
+        "font_size": 11
+      }
+    },
+    {
+      "number_format": "General",
+      "style": {
+        "align": "right",
+        "font_name": "Calibri",
+        "font_size": 11
+      }
+    },
+    {
+      "number_format": "+0.0%;-0.0%",
+      "style": {
+        "align": "right",
+        "font_name": "Calibri",
+        "font_size": 11
+      }
+    },
+    {
+      "number_format": "0.0",
+      "style": {
+        "align": "right",
+        "font_name": "Calibri",
+        "font_size": 11
+      }
+    },
+    {
+      "number_format": "#,##0.0",
+      "style": {
+        "align": "right",
+        "font_name": "Calibri",
+        "font_size": 11
+      }
+    },
+    {
+      "number_format": "0.00",
+      "style": {
+        "align": "right",
+        "font_name": "Calibri",
+        "font_size": 11
+      }
+    }
+  ]
+}

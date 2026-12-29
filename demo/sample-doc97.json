@@ -1,0 +1,307 @@
+{
+ "ext": {},
+ "format": "doc",
+ "media": [
+  {
+   "mime": "image/png",
+   "ref": "doc-img-0.png"
+  }
+ ],
+ "nodes": [
+  {
+   "children": [
+    1,
+    2,
+    3,
+    8,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "group": {
+    "kind": "root"
+   },
+   "id": 0,
+   "type": "group"
+  },
+  {
+   "id": 1,
+   "layer": "body",
+   "level": 1,
+   "style": {
+    "align": "left"
+   },
+   "text": "标题一",
+   "type": "title"
+  },
+  {
+   "id": 2,
+   "layer": "body",
+   "style": {
+    "align": "left"
+   },
+   "text": "粗斜正文结束",
+   "type": "text"
+  },
+  {
+   "attrs": {
+    "doc.ordered": false,
+    "md.ordered": false
+   },
+   "children": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "group": {
+    "kind": "list"
+   },
+   "id": 3,
+   "layer": "body",
+   "type": "group"
+  },
+  {
+   "attrs": {
+    "doc.level": 0
+   },
+   "id": 4,
+   "layer": "body",
+   "parent": 3,
+   "style": {
+    "align": "left"
+   },
+   "text": "无序项甲",
+   "type": "list_item"
+  },
+  {
+   "attrs": {
+    "doc.level": 0
+   },
+   "id": 5,
+   "layer": "body",
+   "parent": 3,
+   "style": {
+    "align": "left"
+   },
+   "text": "无序项乙",
+   "type": "list_item"
+  },
+  {
+   "attrs": {
+    "doc.level": 0
+   },
+   "id": 6,
+   "layer": "body",
+   "parent": 3,
+   "style": {
+    "align": "left"
+   },
+   "text": "有序项一",
+   "type": "list_item"
+  },
+  {
+   "attrs": {
+    "doc.level": 0
+   },
+   "id": 7,
+   "layer": "body",
+   "parent": 3,
+   "style": {
+    "align": "left"
+   },
+   "text": "有序项二",
+   "type": "list_item"
+  },
+  {
+   "children": [
+    9
+   ],
+   "id": 8,
+   "layer": "body",
+   "style": {
+    "align": "left"
+   },
+   "text": "图片前图片后",
+   "type": "text"
+  },
+  {
+   "id": 9,
+   "layer": "body",
+   "media": {
+    "index": 0
+   },
+   "parent": 8,
+   "type": "picture"
+  },
+  {
+   "id": 10,
+   "layer": "body",
+   "table": {
+    "cells": [
+     [
+      {
+       "header": true,
+       "text": "列A"
+      },
+      {
+       "header": true,
+       "text": "列B"
+      },
+      {
+       "header": true,
+       "text": "列C"
+      }
+     ],
+     [
+      {
+       "text": "甲1"
+      },
+      {
+       "text": "乙1"
+      },
+      {
+       "text": "丙1"
+      }
+     ],
+     [
+      {
+       "text": "甲2"
+      },
+      {
+       "text": "乙2"
+      },
+      {
+       "text": "丙2"
+      }
+     ]
+    ],
+    "cols": 3,
+    "rows": 3
+   },
+   "type": "table"
+  },
+  {
+   "id": 11,
+   "layer": "body",
+   "style": {
+    "align": "left"
+   },
+   "text": "表间段落",
+   "type": "text"
+  },
+  {
+   "id": 12,
+   "layer": "body",
+   "table": {
+    "cells": [
+     [
+      {
+       "colspan": 2,
+       "text": "横跨两列"
+      },
+      {},
+      {
+       "text": "右"
+      }
+     ],
+     [
+      {
+       "rowspan": 2,
+       "text": "纵跨两行"
+      },
+      {
+       "text": "中1"
+      },
+      {
+       "text": "右1"
+      }
+     ],
+     [
+      {},
+      {
+       "text": "中2"
+      },
+      {
+       "text": "右2"
+      }
+     ]
+    ],
+    "cols": 3,
+    "rows": 3
+   },
+   "type": "table"
+  },
+  {
+   "id": 13,
+   "layer": "body",
+   "links": [
+    "https://example.com/doc"
+   ],
+   "style": {
+    "align": "left"
+   },
+   "text": "访问示例链接并见尾注。",
+   "type": "text"
+  },
+  {
+   "id": 14,
+   "layer": "body",
+   "style": {
+    "align": "left"
+   },
+   "text": "文档尾",
+   "type": "text"
+  },
+  {
+   "attrs": {
+    "doc.part": "header"
+   },
+   "id": 15,
+   "layer": "furniture",
+   "text": "页眉文字",
+   "type": "text"
+  },
+  {
+   "attrs": {
+    "doc.part": "footer"
+   },
+   "id": 16,
+   "layer": "furniture",
+   "text": "页脚文字",
+   "type": "text"
+  },
+  {
+   "attrs": {
+    "doc.part": "footnote"
+   },
+   "id": 17,
+   "layer": "notes",
+   "text": "脚注文字",
+   "type": "text"
+  },
+  {
+   "attrs": {
+    "doc.part": "footnote"
+   },
+   "id": 18,
+   "layer": "notes",
+   "text": "尾注文字",
+   "type": "text"
+  }
+ ],
+ "root": 0,
+ "schema": 1,
+ "source": {
+  "mime": "application/msword",
+  "name": "doc/sample-doc-rich.doc",
+  "sha256": "1d7544c6921cde687995e80a7f8c493fe5be7cab35a1061fdfefa0fd81dbd568",
+  "size": 15360
+ }
+}

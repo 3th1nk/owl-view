@@ -1,0 +1,105 @@
+{
+ "ext": {},
+ "format": "ppt",
+ "media": [
+  {
+   "mime": "image/png",
+   "name": "ppt-img-0.png",
+   "ref": "media/sample-ppt-table-image-58850562/ppt-img-0.png",
+   "sha256": "b08aefbd9a2b36a199d3f44d4276e6eaf1739887863a8d3f0e28fe0f72a96c35",
+   "size": 79
+  }
+ ],
+ "nodes": [
+  {
+   "children": [
+    1
+   ],
+   "group": {
+    "kind": "root"
+   },
+   "id": 0,
+   "type": "group"
+  },
+  {
+   "children": [
+    2,
+    3,
+    4
+   ],
+   "group": {
+    "kind": "slide",
+    "label": "slide-1"
+   },
+   "id": 1,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "slide:1"
+      }
+     ]
+    }
+   ],
+   "type": "group"
+  },
+  {
+   "id": 2,
+   "layer": "body",
+   "parent": 1,
+   "style": {
+    "align": "left",
+    "highlight": "#18A303"
+   },
+   "text": "Slide Title",
+   "type": "text"
+  },
+  {
+   "id": 3,
+   "layer": "body",
+   "media": {
+    "index": 0
+   },
+   "parent": 1,
+   "type": "picture"
+  },
+  {
+   "id": 4,
+   "layer": "body",
+   "parent": 1,
+   "table": {
+    "cells": [
+     [
+      {
+       "text": "A1"
+      },
+      {
+       "text": "B1"
+      }
+     ],
+     [
+      {
+       "text": "A2"
+      },
+      {
+       "text": "B2"
+      }
+     ]
+    ],
+    "cols": 2,
+    "rows": 2
+   },
+   "type": "table"
+  }
+ ],
+ "root": 0,
+ "schema": 1,
+ "source": {
+  "mime": "application/vnd.ms-powerpoint",
+  "name": "/Users/tantao/workspace/personal/owl/testdata/ppt/sample-ppt-table-image.ppt",
+  "sha256": "588505626c31844765178f19e0f34934c258d0a42472c08e0ee2ed9892d123fc",
+  "size": 461312
+ }
+}

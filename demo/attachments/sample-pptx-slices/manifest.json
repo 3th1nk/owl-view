@@ -1,0 +1,166 @@
+{
+  "kind": "owl-slice-manifest",
+  "schema": 1,
+  "format": "pptx",
+  "source": {
+    "name": "sample-pptx.pptx",
+    "mime": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "size": 47014,
+    "sha256": "1a020d8b3e13f3c2994e6a47faa792b8ff725a438e5c072ea3bc026456ed0f7d"
+  },
+  "slices": "slides",
+  "entries": [
+    {
+      "id": "slide-1",
+      "label": "slide-1",
+      "file": "slice-0.json",
+      "bytes": 1011,
+      "width": 720,
+      "height": 405
+    },
+    {
+      "id": "slide-2",
+      "label": "slide-2",
+      "file": "slice-1.json",
+      "bytes": 825,
+      "width": 720,
+      "height": 405
+    },
+    {
+      "id": "slide-3",
+      "label": "slide-3",
+      "file": "slice-2.json",
+      "bytes": 1445,
+      "width": 720,
+      "height": 405
+    },
+    {
+      "id": "slide-4",
+      "label": "slide-4",
+      "file": "slice-3.json",
+      "bytes": 1132,
+      "width": 720,
+      "height": 405
+    },
+    {
+      "id": "slide-5",
+      "label": "slide-5",
+      "file": "slice-4.json",
+      "bytes": 1340,
+      "width": 720,
+      "height": 405
+    },
+    {
+      "id": "slide-6",
+      "label": "slide-6",
+      "file": "slice-5.json",
+      "bytes": 788,
+      "width": 720,
+      "height": 405
+    },
+    {
+      "id": "slide-7",
+      "label": "slide-7",
+      "file": "slice-6.json",
+      "bytes": 834,
+      "width": 720,
+      "height": 405
+    },
+    {
+      "id": "slide-8",
+      "label": "slide-8",
+      "file": "slice-7.json",
+      "bytes": 1045,
+      "width": 720,
+      "height": 405
+    },
+    {
+      "id": "slide-9",
+      "label": "slide-9",
+      "file": "slice-8.json",
+      "bytes": 1148,
+      "width": 720,
+      "height": 405
+    },
+    {
+      "id": "slide-10",
+      "label": "slide-10",
+      "file": "slice-9.json",
+      "bytes": 1193,
+      "width": 720,
+      "height": 405
+    },
+    {
+      "id": "slide-11",
+      "label": "slide-11",
+      "file": "slice-10.json",
+      "bytes": 834,
+      "width": 720,
+      "height": 405
+    },
+    {
+      "id": "slide-12",
+      "label": "slide-12",
+      "file": "slice-11.json",
+      "bytes": 1777,
+      "width": 720,
+      "height": 405
+    },
+    {
+      "id": "slide-13",
+      "label": "slide-13",
+      "file": "slice-12.json",
+      "bytes": 1161,
+      "width": 720,
+      "height": 405
+    },
+    {
+      "id": "slide-14",
+      "label": "slide-14",
+      "file": "slice-13.json",
+      "bytes": 1300,
+      "width": 720,
+      "height": 405
+    },
+    {
+      "id": "slide-15",
+      "label": "slide-15",
+      "file": "slice-14.json",
+      "bytes": 785,
+      "width": 720,
+      "height": 405
+    },
+    {
+      "id": "slide-16",
+      "label": "slide-16",
+      "file": "slice-15.json",
+      "bytes": 837,
+      "width": 720,
+      "height": 405
+    },
+    {
+      "id": "slide-17",
+      "label": "slide-17",
+      "file": "slice-16.json",
+      "bytes": 1444,
+      "width": 720,
+      "height": 405
+    },
+    {
+      "id": "slide-18",
+      "label": "slide-18",
+      "file": "slice-17.json",
+      "bytes": 1200,
+      "width": 720,
+      "height": 405
+    },
+    {
+      "id": "slide-19",
+      "label": "slide-19",
+      "file": "slice-18.json",
+      "bytes": 1122,
+      "width": 720,
+      "height": 405
+    }
+  ]
+}

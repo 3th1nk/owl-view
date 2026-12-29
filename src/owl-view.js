@@ -1,0 +1,2012 @@
+// owl-view: renders owl IR JSON in the browser. The data contract is owl's IR
+// schema: https://github.com/3th1nk/owl/blob/main/docs/ir-schema.md
+//
+// Two entry points, following the function-first convention of mainstream
+// document renderers (cf. docx-preview's renderAsync):
+//
+//   renderIR(ir, container, opts)  -- core: renders an IR document into a
+//                                     container element (sync, returns it).
+//   <owl-view src="..." base="">   -- custom element wrapper (fetch + render);
+//   el.setData(ir)                   programmatic use without fetch.
+//
+// Rendering model follows mammoth's documented risks as a checklist: content
+// is built with createElement/textContent (never innerHTML), link targets are
+// protocol-filtered (http/https/mailto; mammoth explicitly does NOT filter
+// javascript: and names it as a risk), and color values are validated against
+// the IR contract (#RGB/#RRGGBB/#RRGGBBAA) before touching cssText.
+//
+// Preview chrome: the element renders its own toolbar (format badge,
+// document name, zoom controls, fullscreen toggle), slide pager / worksheet
+// tabs, keyboard navigation and Ctrl+wheel zoom, so a business layer can
+// embed it as-is (e.g. inside a dialog) without building its own controls.
+//
+// Presentation boundary (what "preview" means here):
+//   - Slide / spreadsheet documents (group kinds "slide"/"sheet") render as
+//     discrete pages with a pager: one slide per page, one worksheet per page.
+//     Slide pages keep the deck's canvas aspect ratio from the IR page facts.
+//   - Flow documents (DOCX/ODT/HTML/Markdown/...) carry no page geometry in
+//     the IR, so they render as one continuous page - faithful pagination is
+//     not possible from the data and is not faked.
+//   - Worksheets render as spreadsheet grids: column-letter and row-number
+//     rulers derived from the cells' source coordinates, spreadsheet cell
+//     alignment, and formula cells re-evaluated by the built-in evaluator
+//     when the file carries no cached result (formula text stays as tooltip).
+//
+// Only the body layer is rendered; furniture / notes / background / invisible
+// layers are omitted. Unknown node types and unknown fields are ignored (the
+// IR evolution policy only ever adds optional fields).
+
+const SUPPORTED_SCHEMA = 1;
+
+const CSS = `
+:host { display: block; }
+.owl-doc {
+  line-height: 1.55;
+  font-family: var(--owl-font, system-ui, sans-serif);
+  color: var(--owl-text-color, inherit);
+  outline: none;
+  box-sizing: border-box;
+  padding: var(--owl-pad, 0.7rem 1rem);
+  /* Flex column: toolbar/nav pinned, page area takes the rest. When the
+     host element is height-constrained (dialog embedding) the page area
+     scrolls internally; unconstrained, height:100% resolves against an
+     auto-height host and the whole document grows naturally. */
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.owl-doc:fullscreen { background: var(--owl-page-bg, #fff); }
+.owl-doc h1, .owl-doc h2, .owl-doc h3, .owl-doc h4, .owl-doc h5, .owl-doc h6 { line-height: 1.25; margin: 0.8em 0 0.4em; }
+.owl-doc p { margin: 0.4em 0; }
+.owl-doc table { border-collapse: collapse; margin: 0.6em 0; }
+.owl-doc th, .owl-doc td { border: 1px solid var(--owl-border-color, #bbb); padding: 4px 8px; vertical-align: top; }
+.owl-doc th { background: var(--owl-header-bg, rgba(128,128,128,0.12)); }
+.owl-doc pre { background: var(--owl-code-bg, rgba(128,128,128,0.1)); padding: 8px 10px; overflow-x: auto; border-radius: 4px; }
+.owl-doc img { max-width: 100%; }
+.owl-doc .owl-extra-links { font-size: 0.85em; margin: 0.2em 0 0.4em; }
+.owl-doc .owl-formula-cell { color: var(--owl-muted-color, rgba(128,128,128,0.95)); font-family: var(--owl-code-font, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 0.92em; }
+.owl-loading { opacity: 0.6; padding: 1rem; font-size: 0.9em; }
+/* Toolbar: format badge, document name, zoom controls, fullscreen */
+.owl-toolbar { display: flex; align-items: center; gap: 0.55rem; margin: 0 0 0.5rem; }
+.owl-toolbar button { font-size: 0.88em; }
+.owl-toolbar slot[name='actions'] { display: contents; }
+.owl-toolbar .owl-badge {
+  font-size: 0.7em; font-weight: 700; letter-spacing: 0.06em;
+  padding: 0.2em 0.6em; border-radius: 4px;
+  background: var(--owl-header-bg, rgba(128,128,128,0.12)); color: var(--owl-ruler-color, #667);
+}
+.owl-toolbar .owl-doc-name { font-size: 0.82em; opacity: 0.75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.owl-toolbar-space { flex: 1; }
+.owl-toolbar button, .owl-pager button {
+  font: inherit; line-height: 1; padding: 0.3rem 0.75rem; cursor: pointer;
+  border: 1px solid var(--owl-border-color, #bbb); border-radius: 6px;
+  background: var(--owl-page-bg, transparent); color: inherit;
+}
+.owl-toolbar button:disabled, .owl-pager button:disabled { opacity: 0.4; cursor: default; }
+.owl-zoom-slider { width: 110px; accent-color: var(--owl-accent-color, #40806c); }
+.owl-toolbar button, .owl-zoom-input { height: 1.9em; box-sizing: border-box; }
+.owl-zoom-input {
+  font: inherit; line-height: 1; width: 3.6em; text-align: center;
+  padding: 0 0.3rem; border: 1px solid var(--owl-border-color, #bbb); border-radius: 6px;
+  background: var(--owl-page-bg, transparent); color: inherit; font-variant-numeric: tabular-nums;
+}
+/* Paged mode: a fixed-height preview viewport. Toolbar and navigation pin
+   to the top/bottom edges; the page area takes the remaining space and
+   scrolls on its own, so zooming or switching sheets never moves the chrome.
+   Default height 70vh, overridable with --owl-height. */
+.owl-doc.owl-paged {
+  display: flex; flex-direction: column;
+  height: var(--owl-height, 70vh);
+}
+.owl-doc.owl-paged .owl-toolbar,
+.owl-doc.owl-paged .owl-tabs,
+.owl-doc.owl-paged .owl-pager { flex: none; }
+.owl-page-area {
+  flex: 1 1 auto; min-height: 0; overflow: auto;
+  display: grid; align-content: start;
+  /* minmax pins both tracks to the viewport: zoomed page bodies overflow
+     into scrollbars instead of stretching the frame. Slide pages carry an
+     explicit fit size and overflow the row when zoomed (area scrolls). */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+/* Flow and worksheet frames keep their size on zoom: the zoomed body
+   scrolls inside the fixed frame border (Word/Excel zoom semantics). */
+.owl-page-sheet, .owl-page-flow { overflow: auto; }
+/* Pages: all pages stack in one grid cell, so sheet switching keeps the
+   scroll position instead of reflowing. Off-screen pages stay laid out
+   (visibility only) instead of display:none. */
+.owl-page-area > .owl-page { grid-area: 1 / 1; margin: 0; }
+.owl-page { border: 1px solid var(--owl-page-border, #ddd); border-radius: 6px; padding: 1rem; margin: 0 0 0.9rem; background: var(--owl-page-bg, transparent); }
+/* Zoom scales the page body (content) only: the page frame keeps the
+   viewport size, like Word/PowerPoint zooming within a fixed page. */
+.owl-page-body { zoom: var(--owl-zoom, 1); }
+.owl-page-slide .owl-page-body { height: 100%; }
+.owl-page-area > .owl-page[hidden] { display: block; visibility: hidden; pointer-events: none; }
+.owl-page-slide { overflow: auto; box-sizing: border-box; padding: 0; place-self: start center; margin: 0; }
+/* Worksheet pages render as one continuous sheet surface: no card chrome,
+   the area below the table is the sheet itself (Excel-like), and the page
+   stretches through the whole scroll range so zoomed/short sheets look the
+   same. */
+.owl-page-sheet {
+  border: none; border-radius: 0; padding: 0;
+  background: var(--owl-sheet-bg, #fff);
+}
+.owl-page-sheet table { margin: 0; }
+/* Canvas mode: when the slide's shapes carry provenance bounding boxes, each
+   shape is absolutely positioned within the slide canvas (percentages of the
+   slide canvas from the bbox / page dims). */
+.owl-canvas {
+  position: relative;
+  /* The canvas scales with the zoom so shape coordinates keep mapping onto
+     the enlarged slide; the frame clips and pans (overflow: auto). */
+  width: calc(100% * var(--owl-zoom, 1));
+  height: calc(100% * var(--owl-zoom, 1));
+}
+.owl-canvas > .owl-shape {
+  position: absolute;
+  display: flex; flex-direction: column;
+  overflow: visible;
+}
+.owl-canvas > .owl-shape[data-anchor='ctr'] { justify-content: center; }
+.owl-canvas > .owl-shape[data-anchor='b'] { justify-content: flex-end; }
+/* 1em inside the canvas = 18pt of slide space (set proportionally by the
+   fit logic), so text keeps its real relative size; browser default margins
+   are reset so text starts at its shape origin. */
+.owl-canvas :is(h1, h2, h3, h4, h5, h6, p, ul, ol, table, pre) { margin: 0; }
+.owl-canvas ul, .owl-canvas ol { padding-left: 1.4em; }
+/* Sheet pages keep overflow visible: the page area owns scrolling in both
+   directions. overflow-x:auto would implicitly turn overflow-y into auto too
+   and hijack the height in the zoomed grid layout. */
+.owl-page-sheet { overflow: visible; }
+/* Slide pager / sheet tabs sit below the page area in the flex column. */
+.owl-tabs, .owl-pager { margin-top: 0.5rem; }
+.owl-pager { display: flex; align-items: center; justify-content: center; gap: 0.6rem; }
+.owl-pager button, .owl-pager .owl-pager-status {
+  height: 1.9em; display: inline-flex; align-items: center;
+}
+.owl-pager button { padding: 0 0.75rem; }
+.owl-pager .owl-pager-status { font-size: 0.85em; opacity: 0.75; min-width: 7em; justify-content: center; }
+.owl-tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: thin; }
+.owl-tabs button {
+  font: inherit; font-size: 0.82em; padding: 0.35rem 0.9rem; cursor: pointer;
+  border: 1px solid var(--owl-border-color, #bbb); border-bottom: none;
+  border-radius: 6px 6px 0 0; background: transparent; color: inherit;
+  white-space: nowrap; opacity: 0.65;
+}
+.owl-tabs button[aria-selected="true"] {
+  background: var(--owl-header-bg, rgba(128,128,128,0.12));
+  font-weight: 600; opacity: 1;
+}
+/* Spreadsheet grids */
+.owl-grid { table-layout: fixed; }
+.owl-grid th, .owl-grid td { padding: 3px 8px; vertical-align: middle; overflow: hidden; }
+.owl-grid col.owl-col-ruler { width: 3.2em; }
+.owl-grid .owl-grid-head th {
+  background: var(--owl-header-bg, rgba(128,128,128,0.12));
+  color: var(--owl-ruler-color, #667);
+  font-size: 0.74em; font-weight: 600; text-align: center; padding: 2px 4px;
+}
+.owl-grid .owl-rownum {
+  background: var(--owl-header-bg, rgba(128,128,128,0.12));
+  color: var(--owl-ruler-color, #667);
+  font-size: 0.74em; font-weight: 600; text-align: center; padding: 2px 4px;
+}
+.owl-grid .owl-num { text-align: right; font-variant-numeric: tabular-nums; }
+.owl-grid .owl-formula-error { color: #b00020; font-size: 0.85em; }
+.owl-error { color: #b00020; }
+.owl-schema-warn { opacity: 0.7; font-size: 0.85em; margin-bottom: 0.5em; }
+`;
+
+const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+
+// safeColor passes only the IR contract's color forms (#RGB/#RRGGBB/#RRGGBBAA);
+// anything else is dropped rather than reaching cssText (CSS injection guard:
+// a crafted "color" could smuggle url(...) exfiltration or layout overrides).
+function safeColor(v) {
+  return typeof v === 'string' && /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(v) ? v : '';
+}
+
+// safeURL passes only web/mail link targets; mammoth's README names unfiltered
+// javascript: targets as a real risk, so the filter here is explicit.
+function safeURL(v) {
+  if (typeof v !== 'string') return '';
+  if (/^(https?:|mailto:)/i.test(v)) return v;
+  return '';
+}
+
+// styleCSS maps IR Style fields to inline CSS (unknown fields are ignored).
+function styleCSS(s) {
+  const css = [];
+  if (s.font_name) css.push(`font-family: '${String(s.font_name).replace(/['\\]/g, '')}'`);
+  if (s.font_size) css.push(`font-size: ${Number(s.font_size) || 0}pt`);
+  if (s.bold) css.push('font-weight: bold');
+  if (s.italic) css.push('font-style: italic');
+  if (s.underline) css.push('text-decoration: underline');
+  if (s.strike) css.push('text-decoration: line-through');
+  const color = safeColor(s.color);
+  if (color) css.push(`color: ${color}`);
+  const highlight = safeColor(s.highlight);
+  if (highlight) css.push(`background: ${highlight}`);
+  const align = cssAlign(s.align);
+  if (align) css.push(`text-align: ${align}`);
+  return css.join('; ');
+}
+
+function cssAlign(align) {
+  switch (align) {
+    case 'left': case 'start': return 'left';
+    case 'center': return 'center';
+    case 'right': case 'end': return 'right';
+    case 'justify': return 'justify';
+    default: return '';
+  }
+}
+
+// appendLinkedText writes text into el, wrapped in the first safe link when
+// the node carries one; remaining safe links are appended as a muted list
+// (IR links are node-level targets without span positions, so a paragraph
+// with one link is wrapped whole rather than split mid-run). Newlines in the
+// text become <br> — joined-paragraph nodes (PPTX text boxes) keep their
+// line structure instead of collapsing to spaces under HTML whitespace rules.
+function appendLinkedText(el, text, links) {
+  const safe = (links || []).map((l) => safeURL(l)).filter(Boolean);
+  if (text) {
+    let target = el;
+    if (safe.length) {
+      const a = el.ownerDocument.createElement('a');
+      a.href = safe[0];
+      a.rel = 'noopener noreferrer';
+      el.appendChild(a);
+      target = a;
+    }
+    const lines = String(text).split('\n');
+    lines.forEach((line, i) => {
+      if (i > 0) target.appendChild(el.ownerDocument.createElement('br'));
+      if (line) target.appendChild(el.ownerDocument.createTextNode(line));
+    });
+  }
+  if (safe.length > 1) {
+    const more = el.ownerDocument.createElement('div');
+    more.className = 'owl-extra-links';
+    safe.slice(1).forEach((href, i) => {
+      if (i > 0) more.appendChild(el.ownerDocument.createTextNode(' '));
+      const a = more.ownerDocument.createElement('a');
+      a.href = href;
+      a.rel = 'noopener noreferrer';
+      a.textContent = `[${i + 2}]`;
+      more.appendChild(a);
+    });
+    el.appendChild(more);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Spreadsheet formula evaluation. Scope: the arithmetic/logic core a preview
+// needs — cell refs and ranges within the same sheet, arithmetic, comparison,
+// concatenation, percent, and the common aggregate/logical functions. Anything
+// outside the subset (cross-sheet refs, unknown names, macro calls) raises and
+// the cell falls back to showing the formula text.
+// ---------------------------------------------------------------------------
+
+const FORMULA_ERROR = { err: true };
+
+function isErr(v) { return v && typeof v === 'object' && v.err; }
+const num = (n) => ({ n });
+const str = (s) => ({ s });
+const bool = (b) => ({ b });
+const errV = (code) => ({ err: true, code });
+
+function toNumber(v) {
+  if (isErr(v)) return v;
+  if (v.n !== undefined) return num(v.n);
+  if (v.b !== undefined) return num(v.b ? 1 : 0);
+  if (v.s !== undefined) {
+    const t = v.s.trim();
+    if (t === '') return num(0);
+    const parsed = parseNumericText(t);
+    return parsed === null ? errV('#VALUE!') : num(parsed);
+  }
+  return num(0);
+}
+
+function toText(v) {
+  if (isErr(v)) return v;
+  if (v.n !== undefined) return str(trimNumber(v.n));
+  if (v.b !== undefined) return str(v.b ? 'TRUE' : 'FALSE');
+  if (v.s !== undefined) return v;
+  return str('');
+}
+
+function toBool(v) {
+  if (isErr(v)) return v;
+  if (v.b !== undefined) return v;
+  if (v.n !== undefined) return bool(v.n !== 0);
+  if (v.s !== undefined) {
+    const t = v.s.trim().toUpperCase();
+    if (t === 'TRUE') return bool(true);
+    if (t === 'FALSE') return bool(false);
+    const parsed = parseNumericText(t);
+    if (parsed !== null) return bool(parsed !== 0);
+    return errV('#VALUE!');
+  }
+  return bool(false);
+}
+
+// parseNumericText parses a displayed cell value into a number: tolerant of
+// group separators, currency symbols, a percent suffix (value scaled like
+// Excel stores it) and simple fractions ("1/2").
+function parseNumericText(t) {
+  let s = String(t).trim();
+  if (s === '') return null;
+  let percent = false;
+  if (s.endsWith('%')) { percent = true; s = s.slice(0, -1).trim(); }
+  s = s.replace(/[,\s _]/g, '').replace(/^[¥$€£]/, '').replace(/[¥$€£]$/, '');
+  if (/^-?\(.*\)$/.test(s)) { s = '-' + s.slice(1, -1); } // accounting negatives
+  if (/^-?\d+\/\d+$/.test(s)) {
+    const [a, b] = s.split('/').map(Number);
+    return b === 0 ? null : (percent ? null : a / b);
+  }
+  if (!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s)) return null;
+  const n = Number(s);
+  if (!Number.isFinite(n)) return null;
+  return percent ? n / 100 : n;
+}
+
+function trimNumber(n) {
+  if (!Number.isFinite(n)) return n > 0 ? '∞' : '-∞';
+  const rounded = Number(n.toPrecision(12));
+  return String(rounded);
+}
+
+// columnLabel renders a 1-based worksheet column as its letters (1→A, 27→AA).
+function columnLabel(c) {
+  let s = '';
+  while (c > 0) {
+    const rem = (c - 1) % 26;
+    s = String.fromCharCode(65 + rem) + s;
+    c = Math.floor((c - 1) / 26);
+  }
+  return s;
+}
+
+// tokenizeFormula splits a formula body into tokens; returns null when the
+// text contains characters the evaluator does not claim.
+function tokenizeFormula(src) {
+  const tokens = [];
+  let i = 0;
+  const push = (t, v) => tokens.push({ t, v });
+  while (i < src.length) {
+    const ch = src[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    if (ch === '"') {
+      let out = '';
+      i++;
+      while (i < src.length) {
+        if (src[i] === '"') {
+          if (src[i + 1] === '"') { out += '"'; i += 2; continue; }
+          break;
+        }
+        out += src[i++];
+      }
+      if (src[i] !== '"') return null;
+      i++;
+      push('str', out);
+      continue;
+    }
+    if (/[0-9]/.test(ch) || (ch === '.' && /[0-9]/.test(src[i + 1] || ''))) {
+      const m = /^(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?/.exec(src.slice(i));
+      if (!m) return null;
+      push('num', Number(m[0]));
+      i += m[0].length;
+      continue;
+    }
+    if (/[A-Za-z_$\\]/.test(ch)) {
+      const rest = src.slice(i);
+      const ref = /^\$?([A-Za-z]{1,3})\$?([0-9]{1,7})(?![A-Za-z0-9_])/.exec(rest);
+      if (ref) {
+        const col = refLettersToNumber(ref[1]);
+        const row = Number(ref[2]);
+        if (!col || row < 1) return null;
+        i += ref[0].length;
+        // range?
+        const range = /^:\$?([A-Za-z]{1,3})\$?([0-9]{1,7})(?![A-Za-z0-9_])/.exec(rest.slice(ref[0].length));
+        if (range) {
+          const col2 = refLettersToNumber(range[1]);
+          const row2 = Number(range[2]);
+          if (!col2 || row2 < 1) return null;
+          i += range[0].length; // ref[0] already consumed above
+          push('range', { r1: Math.min(row, row2), c1: Math.min(col, col2), r2: Math.max(row, row2), c2: Math.max(col, col2) });
+        } else {
+          push('ref', { r: row, c: col });
+        }
+        continue;
+      }
+      const name = /^[A-Za-z_][A-Za-z0-9_.]*/.exec(rest);
+      if (!name) return null;
+      i += name[0].length;
+      push('name', name[0].toUpperCase());
+      continue;
+    }
+    switch (ch) {
+      case '(': push('lp'); break;
+      case ')': push('rp'); break;
+      case ',': push('comma'); break;
+      case '+': push('op', 'plus'); break;
+      case '-': push('op', 'minus'); break;
+      case '*': push('op', 'mul'); break;
+      case '/': push('op', 'div'); break;
+      case '^': push('op', 'pow'); break;
+      case '&': push('op', 'cat'); break;
+      case '%': push('op', 'pct'); break;
+      case '=': push('op', 'eq'); break;
+      case '<': {
+        if (src[i + 1] === '=') { push('op', 'le'); i++; } else if (src[i + 1] === '>') { push('op', 'ne'); i++; } else { push('op', 'lt'); }
+        break;
+      }
+      case '>': {
+        if (src[i + 1] === '=') { push('op', 'ge'); i++; } else { push('op', 'gt'); }
+        break;
+      }
+      default:
+        return null; // unsupported character
+    }
+    i++;
+  }
+  return tokens;
+}
+
+function refLettersToNumber(letters) {
+  let n = 0;
+  for (const ch of letters.toUpperCase()) {
+    const v = ch.charCodeAt(0) - 64;
+    if (v < 1 || v > 26) return 0;
+    n = n * 26 + v;
+  }
+  return n;
+}
+
+// parseFormula builds a tiny AST: nodes are arrays ['num', v] | ['str', v] |
+// ['bool', b] | ['ref', r, c] | ['range', box] | ['fn', name, args] |
+// ['un', op, a] | ['bin', op, a, b] | ['pct', a].
+function parseFormula(tokens) {
+  let pos = 0;
+  const peek = () => tokens[pos];
+  const eat = () => tokens[pos++];
+
+  function parseExpr() { return parseCompare(); }
+
+  function parseCompare() {
+    let a = parseConcat();
+    while (peek() && peek().t === 'op' && ['eq', 'ne', 'lt', 'gt', 'le', 'ge'].includes(peek().v)) {
+      const op = eat().v;
+      const b = parseConcat();
+      a = ['bin', op, a, b];
+    }
+    return a;
+  }
+
+  function parseConcat() {
+    let a = parseAdd();
+    while (peek() && peek().t === 'op' && peek().v === 'cat') {
+      eat();
+      a = ['bin', 'cat', a, parseAdd()];
+    }
+    return a;
+  }
+
+  function parseAdd() {
+    let a = parseMul();
+    while (peek() && peek().t === 'op' && (peek().v === 'plus' || peek().v === 'minus')) {
+      const op = eat().v;
+      a = ['bin', op, a, parseMul()];
+    }
+    return a;
+  }
+
+  function parseMul() {
+    let a = parsePow();
+    while (peek() && peek().t === 'op' && (peek().v === 'mul' || peek().v === 'div')) {
+      const op = eat().v;
+      a = ['bin', op, a, parsePow()];
+    }
+    return a;
+  }
+
+  function parsePow() {
+    let a = parseUnary();
+    while (peek() && peek().t === 'op' && peek().v === 'pow') {
+      eat();
+      a = ['bin', 'pow', a, parseUnary()];
+    }
+    return a;
+  }
+
+  function parseUnary() {
+    if (peek() && peek().t === 'op' && (peek().v === 'plus' || peek().v === 'minus')) {
+      const op = eat().v;
+      return ['un', op, parseUnary()];
+    }
+    return parsePostfix();
+  }
+
+  function parsePostfix() {
+    let a = parsePrimary();
+    while (peek() && peek().t === 'op' && peek().v === 'pct') {
+      eat();
+      a = ['pct', a];
+    }
+    return a;
+  }
+
+  function parsePrimary() {
+    const tk = peek();
+    if (!tk) throw new Error('unexpected end');
+    if (tk.t === 'num') { eat(); return ['num', tk.v]; }
+    if (tk.t === 'str') { eat(); return ['str', tk.v]; }
+    if (tk.t === 'ref') { eat(); return ['ref', tk.v.r, tk.v.c]; }
+    if (tk.t === 'range') { eat(); return ['range', tk.v]; }
+    if (tk.t === 'lp') {
+      eat();
+      const e = parseExpr();
+      if (!peek() || peek().t !== 'rp') throw new Error('missing )');
+      eat();
+      return e;
+    }
+    if (tk.t === 'name') {
+      eat();
+      if (peek() && peek().t === 'lp') {
+        eat();
+        const args = [];
+        if (peek() && peek().t !== 'rp') {
+          args.push(parseExpr());
+          while (peek() && peek().t === 'comma') {
+            eat();
+            args.push(parseExpr());
+          }
+        }
+        if (!peek() || peek().t !== 'rp') throw new Error('missing )');
+        eat();
+        return ['fn', tk.v, args];
+      }
+      if (tk.v === 'TRUE') return ['bool', true];
+      if (tk.v === 'FALSE') return ['bool', false];
+      throw new Error('unknown name ' + tk.v);
+    }
+    throw new Error('unexpected token');
+  }
+
+  const ast = parseExpr();
+  if (pos !== tokens.length) throw new Error('trailing tokens');
+  return ast;
+}
+
+const AGGREGATE_FUNCS = new Set(['SUM', 'AVERAGE', 'MIN', 'MAX', 'COUNT', 'COUNTA', 'COUNTBLANK', 'PRODUCT']);
+
+function evaluateNode(node, values, visiting) {
+  const [tag] = node;
+  switch (tag) {
+    case 'num': return num(node[1]);
+    case 'str': return str(node[1]);
+    case 'bool': return bool(node[1]);
+    case 'ref': {
+      const entry = values.get(`${node[1]},${node[2]}`);
+      if (!entry) return num(0); // blank cell in arithmetic acts as 0
+      if (entry.num !== null) return num(entry.num);
+      if (entry.text === '') return num(0);
+      return str(entry.text);
+    }
+    case 'range': return errV('#VALUE!'); // bare range outside a function
+    case 'un': {
+      const v = toNumber(evaluateNode(node[2], values, visiting));
+      if (isErr(v)) return v;
+      return num(node[1] === 'minus' ? -v.n : v.n);
+    }
+    case 'pct': {
+      const v = toNumber(evaluateNode(node[1], values, visiting));
+      if (isErr(v)) return v;
+      return num(v.n / 100);
+    }
+    case 'bin': return evaluateBinary(node, values, visiting);
+    case 'fn': return evaluateFunction(node, values, visiting);
+    default: return errV('#VALUE!');
+  }
+}
+
+function evaluateBinary(node, values, visiting) {
+  const op = node[1];
+  let a = evaluateNode(node[2], values, visiting);
+  let b = evaluateNode(node[3], values, visiting);
+  if (isErr(a)) return a;
+  if (isErr(b)) return b;
+  if (op === 'cat') {
+    a = toText(a); b = toText(b);
+    if (isErr(a) || isErr(b)) return errV('#VALUE!');
+    return str(a.s + b.s);
+  }
+  if (['eq', 'ne', 'lt', 'gt', 'le', 'ge'].includes(op)) {
+    let cmp;
+    if (a.n !== undefined || b.n !== undefined) {
+      const na = a.n !== undefined ? a.n : (a.b !== undefined ? (a.b ? 1 : 0) : Number(toNumber(a).n ?? NaN));
+      const nb = b.n !== undefined ? b.n : (b.b !== undefined ? (b.b ? 1 : 0) : Number(toNumber(b).n ?? NaN));
+      if (!Number.isFinite(na) || !Number.isFinite(nb)) return errV('#VALUE!');
+      cmp = na - nb;
+    } else if (a.b !== undefined && b.b !== undefined) {
+      cmp = (a.b ? 1 : 0) - (b.b ? 1 : 0);
+    } else {
+      const sa = toText(a).s, sb = toText(b).s;
+      cmp = sa < sb ? -1 : sa > sb ? 1 : 0;
+    }
+    switch (op) {
+      case 'eq': return bool(cmp === 0);
+      case 'ne': return bool(cmp !== 0);
+      case 'lt': return bool(cmp < 0);
+      case 'gt': return bool(cmp > 0);
+      case 'le': return bool(cmp <= 0);
+      default: return bool(cmp >= 0);
+    }
+  }
+  a = toNumber(a); b = toNumber(b);
+  if (isErr(a)) return a;
+  if (isErr(b)) return b;
+  switch (op) {
+    case 'plus': return num(a.n + b.n);
+    case 'minus': return num(a.n - b.n);
+    case 'mul': return num(a.n * b.n);
+    case 'div':
+      if (b.n === 0) return errV('#DIV/0!');
+      return num(a.n / b.n);
+    case 'pow': return num(Math.pow(a.n, b.n));
+    default: return errV('#VALUE!');
+  }
+}
+
+function flattenArgs(args, values, visiting) {
+  const out = [];
+  for (const arg of args) {
+    if (arg[0] === 'range') {
+      const box = arg[1];
+      for (let r = box.r1; r <= box.r2; r++) {
+        for (let c = box.c1; c <= box.c2; c++) {
+          out.push(entryToValue(values.get(`${r},${c}`)));
+        }
+      }
+    } else {
+      out.push(evaluateNode(arg, values, visiting));
+    }
+  }
+  return out;
+}
+
+// entryToValue converts a rendered-cell entry into an evaluator value;
+// null stands for a blank cell (aggregates skip it, arithmetic reads 0).
+function entryToValue(entry) {
+  if (!entry || entry.blank) return null;
+  if (entry.num !== null && entry.num !== undefined) return num(entry.num);
+  return str(entry.text);
+}
+
+function evaluateFunction(node, values, visiting) {
+  const name = node[1];
+  if (AGGREGATE_FUNCS.has(name)) {
+    const items = flattenArgs(node[2], values, visiting);
+    const nums = [];
+    let blanks = 0;
+    for (const it of items) {
+      if (it === null) { blanks++; continue; }
+      if (isErr(it)) return it;
+      if (it.n !== undefined) nums.push(it.n);
+      else if (it.b !== undefined && name !== 'COUNT') nums.push(it.b ? 1 : 0);
+      // strings are ignored by aggregates (Excel semantics)
+    }
+    switch (name) {
+      case 'SUM': return num(nums.reduce((s, v) => s + v, 0));
+      case 'PRODUCT': return num(nums.reduce((s, v) => s * v, 1));
+      case 'AVERAGE': return nums.length ? num(nums.reduce((s, v) => s + v, 0) / nums.length) : errV('#DIV/0!');
+      case 'MIN': return nums.length ? num(Math.min(...nums)) : num(0);
+      case 'MAX': return nums.length ? num(Math.max(...nums)) : num(0);
+      case 'COUNT': return num(nums.length);
+      case 'COUNTA': return num(items.filter((it) => it !== null && !(it.n === undefined && it.s !== undefined && it.s === '' && it.b === undefined)).length);
+      case 'COUNTBLANK': return num(items.filter((it) => it === null || (it.s !== undefined && it.s === '' && it.n === undefined && it.b === undefined)).length);
+      default: return errV('#NAME?');
+    }
+  }
+  const arg = (i, coerce) => {
+    const v = evaluateNode(node[2][i], values, visiting);
+    return isErr(v) ? v : coerce(v);
+  };
+  switch (name) {
+    case 'IF': {
+      if (node[2].length < 2) return errV('#VALUE!');
+      const cond = arg(0, toBool);
+      if (isErr(cond)) return cond;
+      if (cond.b) return evaluateNode(node[2][1], values, visiting);
+      return node[2].length > 2 ? evaluateNode(node[2][2], values, visiting) : bool(false);
+    }
+    case 'AND': {
+      let result = true;
+      for (const raw of flattenArgs(node[2], values, visiting)) {
+        if (raw === null) continue;
+        const v = toBool(raw);
+        if (isErr(v)) return v;
+        result = result && v.b;
+      }
+      return bool(result);
+    }
+    case 'OR': {
+      let result = false;
+      for (const raw of flattenArgs(node[2], values, visiting)) {
+        if (raw === null) continue;
+        const v = toBool(raw);
+        if (isErr(v)) return v;
+        result = result || v.b;
+      }
+      return bool(result);
+    }
+    case 'NOT': {
+      const v = arg(0, toBool);
+      return isErr(v) ? v : bool(!v.b);
+    }
+    case 'TRUE': return bool(true);
+    case 'FALSE': return bool(false);
+    case 'ISBLANK': {
+      const raw = node[2][0];
+      if (raw[0] === 'ref') {
+        const entry = values.get(`${raw[1]},${raw[2]}`);
+        return bool(!entry || entry.blank);
+      }
+      if (raw[0] === 'range') return bool(false);
+      return bool(false);
+    }
+    case 'ABS': { const v = arg(0, toNumber); return isErr(v) ? v : num(Math.abs(v.n)); }
+    case 'SQRT': { const v = arg(0, toNumber); return isErr(v) ? v : (v.n < 0 ? errV('#NUM!') : num(Math.sqrt(v.n))); }
+    case 'INT': { const v = arg(0, toNumber); return isErr(v) ? v : num(Math.floor(v.n)); }
+    case 'MOD': {
+      const a = arg(0, toNumber); if (isErr(a)) return a;
+      const b = arg(1, toNumber); if (isErr(b)) return b;
+      if (b.n === 0) return errV('#DIV/0!');
+      return num(a.n - b.n * Math.floor(a.n / b.n));
+    }
+    case 'POWER': {
+      const a = arg(0, toNumber); if (isErr(a)) return a;
+      const b = arg(1, toNumber); if (isErr(b)) return b;
+      return num(Math.pow(a.n, b.n));
+    }
+    case 'ROUND': {
+      const v = arg(0, toNumber); if (isErr(v)) return v;
+      const d = node[2].length > 1 ? arg(1, toNumber) : num(0);
+      if (isErr(d)) return d;
+      const f = Math.pow(10, d.n);
+      return num(Math.sign(v.n) * Math.round(Math.abs(v.n) * f) / f);
+    }
+    case 'ROUNDUP': {
+      const v = arg(0, toNumber); if (isErr(v)) return v;
+      const d = node[2].length > 1 ? arg(1, toNumber) : num(0);
+      if (isErr(d)) return d;
+      const f = Math.pow(10, d.n);
+      return num(Math.sign(v.n) * Math.ceil(Math.abs(v.n) * f) / f);
+    }
+    case 'ROUNDDOWN': {
+      const v = arg(0, toNumber); if (isErr(v)) return v;
+      const d = node[2].length > 1 ? arg(1, toNumber) : num(0);
+      if (isErr(d)) return d;
+      const f = Math.pow(10, d.n);
+      return num(Math.sign(v.n) * Math.floor(Math.abs(v.n) * f) / f);
+    }
+    default:
+      return errV('#NAME?'); // unsupported function → caller falls back
+  }
+}
+
+// evalFormula parses and evaluates; returns { value } or { error } with the
+// Excel error code (parse/unsupported failures carry no code and become null).
+function evalFormula(formula, values) {
+  let ast;
+  try {
+    const tokens = tokenizeFormula(formula);
+    if (!tokens) return { error: null, reason: 'tokenize' };
+    ast = parseFormula(tokens);
+  } catch (e) {
+    return { error: null, reason: String(e && e.message) };
+  }
+  const visiting = new Set();
+  const value = evaluateNode(ast, values, visiting);
+  if (isErr(value)) return { error: value.code || '#VALUE!' };
+  return { value };
+}
+
+// formatWithPattern renders a computed number through the cell's Excel number
+// format, best effort: percent / thousands grouping / decimals / literal
+// prefixes and suffixes of the first format section. Unsupported patterns
+// fall back to the plain number.
+function formatWithPattern(n, fmt) {
+  if (!Number.isFinite(n)) return String(n);
+  if (!fmt || /^general$/i.test(fmt.trim())) return trimNumber(n);
+  const section = fmt.split(';')[0];
+  if (/[ymdhs]/i.test(section.replace(/"[^"]*"/g, '').replace(/\[[^\]]*\]/g, ''))) {
+    return trimNumber(n); // date/time patterns: not rendered here
+  }
+  const percent = /%/.test(section);
+  let value = percent ? n * 100 : n;
+  const decimalsMatch = /\.(0+)/.exec(section);
+  const decimals = decimalsMatch ? decimalsMatch[1].length : 0;
+  const grouped = /#,#/.test(section) || /,0/.test(section);
+  const negative = value < 0;
+  value = Math.abs(value);
+  let out = value.toFixed(decimals);
+  if (grouped) {
+    const parts = out.split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    out = parts.join('.');
+  }
+  // literal prefixes/suffixes: quoted chunks and standalone currency symbols
+  const prefixMatch = /^("([^"]*)"|[\s¥$€£_\\*])*/.exec(section);
+  let prefix = '';
+  if (prefixMatch && prefixMatch[0]) {
+    prefix = prefixMatch[0].replace(/"/g, '').replace(/[_\\*]/g, '').trim();
+  }
+  let suffix = '';
+  const suffixMatch = /("([^"]*)"|[\s¥$€£])*$/.exec(section);
+  if (suffixMatch && suffixMatch[0] && !/%$/.test(section.trim())) {
+    const candidate = suffixMatch[0].replace(/"/g, '').trim();
+    if (candidate && !/[0#]/.test(candidate)) suffix = candidate;
+  }
+  if (percent) suffix = '%' + suffix;
+  return (negative ? '-' : '') + prefix + out + suffix;
+}
+
+// ---------------------------------------------------------------------------
+// IR rendering
+// ---------------------------------------------------------------------------
+
+// renderIR renders an owl IR document into container and returns it.
+// opts.base resolves relative media refs (defaults to location.href).
+//
+// The preview chrome (toolbar with format badge / document name / zoom /
+// fullscreen, slide pager or worksheet tabs, keyboard and Ctrl+wheel
+// navigation) is built here, so a business layer can present the element
+// as-is — e.g. inside a dialog — without adding its own controls.
+export function renderIR(ir, container, opts = {}) {
+  const doc = container.ownerDocument;
+  container.innerHTML = '';
+  if (!ir || !Array.isArray(ir.nodes)) {
+    const err = doc.createElement('div');
+    err.className = 'owl-error';
+    err.setAttribute('part', 'error');
+    err.textContent = 'owl-view: data is not an owl IR document';
+    container.appendChild(err);
+    return container;
+  }
+  if (ir.schema > SUPPORTED_SCHEMA) {
+    const warn = doc.createElement('div');
+    warn.className = 'owl-schema-warn';
+    warn.setAttribute('part', 'schema-warn');
+    warn.textContent = `Rendered by owl-view for IR schema ${SUPPORTED_SCHEMA}; document is schema ${ir.schema} (newer fields may be omitted).`;
+    container.appendChild(warn);
+  }
+  const ctx = { doc: ir, base: opts.base || (typeof location !== 'undefined' ? location.href : ''), d: container.ownerDocument };
+  const pages = partitionPages(ir);
+  const paged = pages.some((p) => p.kind !== 'flow');
+  const area = doc.createElement('div');
+  area.className = 'owl-page-area';
+  container.appendChild(area);
+  const pageEls = [];
+  for (const page of pages) {
+    const el = renderPage(ir, page, area, ctx);
+    pageEls.push({ el, page });
+  }
+  // Every document renders inside a fixed-height viewport: chrome pinned,
+  // content scrolling within — flow documents scroll continuously (no pager).
+  container.classList.add('owl-paged');
+  if (paged) {
+    container.tabIndex = 0; // keyboard navigation target
+    buildNav(ir, container, pages, pageEls, doc);
+  }
+  if (!opts.noToolbar) {
+    buildToolbar(ir, container, doc, opts);
+  }
+  return container;
+}
+
+// documentName extracts a display name from the IR source (last path
+// segment; percent-decoded for URL-ish names).
+function documentName(ir) {
+  const raw = ir && ir.source && ir.source.name;
+  if (typeof raw !== 'string' || raw === '') return '';
+  const tail = raw.split(/[\\/]/).pop();
+  try {
+    return decodeURIComponent(tail);
+  } catch {
+    return tail;
+  }
+}
+
+// buildToolbar renders the preview toolbar: format badge, document name,
+// zoom controls (slider + editable percent + reset, Ctrl+wheel over the
+// content), a fullscreen toggle when the Fullscreen API is available, and an
+// "actions" slot where the business layer can inject its own controls
+// (dialog close button, download, ...). opts.hideName drops the document
+// name; opts.noToolbar is handled by renderIR and skips the bar entirely.
+function buildToolbar(ir, container, doc, opts = {}) {
+  const bar = doc.createElement('div');
+  bar.className = 'owl-toolbar';
+  bar.setAttribute('part', 'toolbar');
+  const format = typeof ir.format === 'string' ? ir.format.toUpperCase() : '';
+  if (format) {
+    const badge = doc.createElement('span');
+    badge.className = 'owl-badge';
+    badge.setAttribute('part', 'badge');
+    badge.textContent = format;
+    bar.appendChild(badge);
+  }
+  const name = opts.hideName ? '' : documentName(ir);
+  if (name) {
+    const nameEl = doc.createElement('span');
+    nameEl.className = 'owl-doc-name';
+    nameEl.setAttribute('part', 'doc-name');
+    nameEl.textContent = name;
+    nameEl.title = name;
+    bar.appendChild(nameEl);
+  }
+  const space = doc.createElement('span');
+  space.className = 'owl-toolbar-space';
+  bar.appendChild(space);
+
+  // Zoom: a slider for dragging, an editable percent box for exact values,
+  // and Ctrl+wheel over the content. Applied as CSS `zoom` (layout reflows).
+  let zoom = 1;
+  let applying = false;
+  const slider = doc.createElement('input');
+  slider.className = 'owl-zoom-slider';
+  slider.setAttribute('part', 'zoom-slider');
+  slider.type = 'range';
+  slider.min = '40';
+  slider.max = '300';
+  slider.step = '5';
+  slider.value = '100';
+  slider.setAttribute('aria-label', 'zoom');
+  slider.addEventListener('input', () => apply(Number(slider.value) / 100));
+  const input = doc.createElement('input');
+  input.className = 'owl-zoom-input';
+  input.setAttribute('part', 'zoom-input');
+  input.type = 'text';
+  input.inputMode = 'decimal';
+  input.value = '100%';
+  input.setAttribute('aria-label', 'zoom percent');
+  const apply = (z) => {
+    if (applying) return;
+    applying = true;
+    zoom = Math.max(0.4, Math.min(3, z));
+    const pct = Math.round(zoom * 100);
+    container.style.setProperty('--owl-zoom', String(zoom));
+    slider.value = String(Math.round(pct / 5) * 5);
+    input.value = `${pct}%`;
+    container.dispatchEvent(new CustomEvent('owl-zoom', { detail: { zoom } }));
+    applying = false;
+  };
+  const commitInput = () => {
+    const parsed = parseNumericText(input.value);
+    if (parsed === null) {
+      input.value = `${Math.round(zoom * 100)}%`;
+      return;
+    }
+    // "0.8" and "80" both read as 80%: values below 3 are treated as factors.
+    const factor = parsed > 0 && parsed < 3 ? parsed : parsed / 100;
+    apply(factor);
+  };
+  input.addEventListener('change', commitInput);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); commitInput(); input.blur(); }
+  });
+  const reset = doc.createElement('button');
+  reset.setAttribute('part', 'tool');
+  reset.type = 'button';
+  reset.title = 'reset zoom to 100%';
+  reset.setAttribute('aria-label', 'reset zoom to 100%');
+  const resetIcon = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  resetIcon.setAttribute('viewBox', '0 0 24 24');
+  resetIcon.setAttribute('width', '13');
+  resetIcon.setAttribute('height', '13');
+  resetIcon.setAttribute('aria-hidden', 'true');
+  resetIcon.style.display = 'block';
+  resetIcon.innerHTML = '<polyline points="1 4 1 10 7 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+  reset.appendChild(resetIcon);
+  reset.addEventListener('click', () => apply(1));
+  bar.append(slider, input, reset);
+
+  container.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    apply(zoom + (e.deltaY < 0 ? 0.05 : -0.05));
+  }, { passive: false });
+
+  if (typeof container.requestFullscreen === 'function') {
+    const fsIcon = (expanded) => {
+      const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 16 16');
+      svg.setAttribute('width', '12');
+      svg.setAttribute('height', '12');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.style.display = 'block';
+      svg.innerHTML = expanded
+        ? '<path d="M5 1v4H1M11 1v4h4M5 15v-4H1M11 15v-4h4" fill="none" stroke="currentColor" stroke-width="1.6"/>'
+        : '<path d="M1 5h4V1M15 5h-4V1M1 11h4v4M15 11h-4v4" fill="none" stroke="currentColor" stroke-width="1.6"/>';
+      return svg;
+    };
+    const fs = doc.createElement('button');
+    fs.setAttribute('part', 'tool');
+    fs.type = 'button';
+    fs.setAttribute('aria-label', 'toggle fullscreen');
+    fs.appendChild(fsIcon(false));
+    // :fullscreen matching is immune to fullscreenElement retargeting inside
+    // shadow trees; exit whenever any fullscreen is active.
+    const sync = () => {
+      const active = container.matches(':fullscreen');
+      fs.replaceChildren(fsIcon(active));
+      fs.title = active ? 'exit fullscreen' : 'fullscreen';
+    };
+    fs.addEventListener('click', () => {
+      if (doc.fullscreenElement) {
+        doc.exitFullscreen();
+      } else {
+        container.requestFullscreen().catch(() => {});
+      }
+    });
+    doc.addEventListener('fullscreenchange', sync);
+    sync();
+    bar.appendChild(fs);
+  }
+  // Business-layer extension point: light-DOM children with slot="actions"
+  // are projected to the right end of the toolbar (dialog close, download...).
+  const actionsSlot = doc.createElement('slot');
+  actionsSlot.name = 'actions';
+  actionsSlot.setAttribute('part', 'actions');
+  bar.appendChild(actionsSlot);
+  apply(1);
+  container.prepend(bar);
+}
+
+// buildNav wires page switching: slides get a ‹ n/N › pager, worksheets get
+// Excel-style sheet tabs; both share keyboard navigation (arrows, PageUp/
+// PageDown, Home/End on the focused container).
+function buildNav(ir, container, pages, pageEls, doc) {
+  const sheetPages = pages.some((p) => p.kind === 'sheet');
+  let current = 0;
+  const setStatus = () => {
+    if (!statusEl) return;
+    statusEl.textContent = `${current + 1} / ${pageEls.length}`;
+    prev.disabled = current === 0;
+    next.disabled = current === pageEls.length - 1;
+  };
+  const show = (i) => {
+    current = Math.max(0, Math.min(pageEls.length - 1, i));
+    pageEls.forEach(({ el }, idx) => { el.hidden = idx !== current; });
+    if (tabs) {
+      Array.from(tabs.children).forEach((tab, idx) => {
+        tab.setAttribute('aria-selected', idx === current ? 'true' : 'false');
+      });
+      if (tabs.children[current]) tabs.children[current].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+    setStatus();
+  };
+  const goto = (delta) => show(current + delta);
+
+  let prev = null;
+  let next = null;
+  let statusEl = null;
+  let tabs = null;
+  if (sheetPages) {
+    const bar = doc.createElement('div');
+    bar.className = 'owl-tabs';
+    bar.setAttribute('part', 'tabs');
+    bar.setAttribute('role', 'tablist');
+    pages.forEach((page, idx) => {
+      const tab = doc.createElement('button');
+      tab.type = 'button';
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('part', 'tab');
+      tab.textContent = page.label || `sheet-${idx + 1}`;
+      tab.addEventListener('click', () => show(idx));
+      bar.appendChild(tab);
+    });
+    container.appendChild(bar);
+    tabs = bar;
+  } else {
+    const bar = doc.createElement('div');
+    bar.className = 'owl-pager';
+    bar.setAttribute('part', 'pager');
+    prev = doc.createElement('button');
+    prev.setAttribute('part', 'pager-btn');
+    prev.type = 'button';
+    prev.textContent = '‹';
+    prev.setAttribute('aria-label', 'previous page');
+    statusEl = doc.createElement('span');
+    statusEl.className = 'owl-pager-status';
+    statusEl.setAttribute('part', 'pager-status');
+    next = doc.createElement('button');
+    next.setAttribute('part', 'pager-btn');
+    next.type = 'button';
+    next.textContent = '›';
+    next.setAttribute('aria-label', 'next page');
+    prev.addEventListener('click', () => goto(-1));
+    next.addEventListener('click', () => goto(1));
+    bar.append(prev, statusEl, next);
+    container.appendChild(bar);
+  }
+
+  container.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    switch (e.key) {
+      case 'ArrowRight':
+      case 'PageDown':
+        goto(1); break;
+      case 'ArrowLeft':
+      case 'PageUp':
+        goto(-1); break;
+      case 'Home': show(0); break;
+      case 'End': show(pageEls.length - 1); break;
+      default: return;
+    }
+    e.preventDefault();
+  });
+  show(0);
+}
+
+// partitionPages splits root children into pages: slide/sheet groups become
+// one page each, everything else accumulates into flow buckets. Flow-only
+// documents yield a single continuous page (the IR carries no page geometry
+// for them).
+function partitionPages(ir) {
+  const root = ir.nodes[ir.root ?? 0];
+  const children = (root && root.children) || [];
+  const pages = [];
+  let flow = null;
+  let slideCount = 0;
+  for (const child of children) {
+    const n = ir.nodes[child];
+    if (!n || (n.layer && n.layer !== 'body')) continue;
+    const kind = n.type === 'group' && n.group ? n.group.kind : '';
+    if (kind === 'slide' || kind === 'sheet') {
+      flow = null;
+      const page = { kind, node: child, label: n.group.label || '', items: null };
+      if (kind === 'slide' && Array.isArray(ir.pages)) {
+        page.dims = ir.pages[slideCount++] || null;
+      }
+      pages.push(page);
+    } else {
+      if (!flow) {
+        flow = { kind: 'flow', node: null, label: '', items: [] };
+        pages.push(flow);
+      }
+      flow.items.push(child);
+    }
+  }
+  return pages;
+}
+
+function renderPage(ir, page, container, ctx) {
+  const section = createPageShell(page, container, ctx.d);
+  fillPage(ir, page, section, container, ctx);
+  return section;
+}
+
+// createPageShell builds the page frame (section + zoomable body) and mounts
+// it in the page area. Manifest mode calls it upfront for every entry so the
+// chrome exists before any slice payload arrives; fillPage fills it later.
+function createPageShell(page, container, d) {
+  const section = d.createElement('section');
+  section.className = `owl-page owl-page-${page.kind}`;
+  const body = d.createElement('div');
+  body.className = 'owl-page-body';
+  section.appendChild(body);
+  section.setAttribute('part', 'page');
+  if (page.label) section.dataset.label = page.label;
+  if (page.dims && page.dims.width > 0 && page.dims.height > 0) {
+    section.style.aspectRatio = `${page.dims.width} / ${page.dims.height}`;
+  }
+  container.appendChild(section);
+  return section;
+}
+
+// fillPage renders one page's content into its shell. `sizing` is the
+// element whose box slide frames fit into (the page area).
+function fillPage(ir, page, section, sizing, ctx) {
+  const body = section.firstChild;
+  if (page.kind === 'sheet') {
+    ctx.inSheet = true;
+    ctx.sheetData = { cells: [], formulas: [] };
+  }
+  if (page.kind === 'slide' && page.dims && page.dims.width > 0 && page.dims.height > 0) {
+    ctx.canvas = { w: page.dims.width, h: page.dims.height };
+    // Fit the slide frame to the viewport (contain): the larger dimension
+    // fills exactly, the other centers — no dead band above the pager.
+    // Layout px are divided by the active zoom, which multiplies back.
+    const fitSlide = () => {
+      const w = sizing.clientWidth - 2;
+      const h = sizing.clientHeight - 2;
+      const scale = Math.min(w / page.dims.width, h / page.dims.height);
+      section.style.width = `${page.dims.width * scale}px`;
+      section.style.height = `${page.dims.height * scale}px`;
+      // 1em inside the canvas = 18pt of slide space, keeping text at its
+      // real relative size (body text ~18pt, h1 2em ~36pt).
+      section.style.fontSize = `${18 * scale}px`;
+    };
+    const ro = new ResizeObserver(fitSlide);
+    ro.observe(sizing);
+    fitSlide();
+  }
+  const ids = page.kind === 'flow' ? page.items : [page.node];
+  for (const id of ids) {
+    const node = ir.nodes[id];
+    if (!node || (node.layer && node.layer !== 'body')) continue;
+    renderNode(ir, node, body, ctx);
+  }
+  if (page.kind === 'sheet') {
+    recalcSheet(section, ctx.sheetData);
+    ctx.inSheet = false;
+    ctx.sheetData = null;
+  }
+  ctx.canvas = null;
+}
+
+
+// renderChildren renders the body-layer children of node id into parent.
+function renderChildren(doc, id, parent, ctx) {
+  const n = doc.nodes[id];
+  if (!n) return;
+  for (const child of n.children || []) {
+    const node = doc.nodes[child];
+    if (!node || (node.layer && node.layer !== 'body')) continue;
+    renderNode(doc, node, parent, ctx);
+  }
+}
+
+// applyBlock sets text (with newlines as <br>, links wrapped) and block style.
+function applyBlock(n, el, ctx) {
+  appendLinkedText(el, n.text || '', n.links);
+  if (n.style) el.style.cssText = styleCSS(n.style);
+}
+
+function renderNode(doc, n, parent, ctx) {
+  const d = parent.ownerDocument;
+  switch (n.type) {
+    case 'group':
+      renderGroup(doc, n, parent, ctx);
+      return;
+    case 'title':
+    case 'section_header': {
+      const level = Math.min(Math.max(n.level || 1, 1), 6);
+      const h = d.createElement(`h${level}`);
+      h.setAttribute('part', 'heading');
+      applyBlock(n, h, ctx);
+      parent.appendChild(h);
+      renderChildren(doc, n.id, h, ctx);
+      return;
+    }
+    case 'text':
+    case 'list_item': {
+      // Stray list items (outside a container) degrade to paragraphs.
+      const p = d.createElement('p');
+      p.setAttribute('part', 'paragraph');
+      applyBlock(n, p, ctx);
+      parent.appendChild(p);
+      renderChildren(doc, n.id, p, ctx);
+      return;
+    }
+    case 'table':
+      parent.appendChild(renderTable(doc, n, ctx));
+      renderChildren(doc, n.id, parent, ctx);
+      return;
+    case 'picture': {
+      const img = d.createElement('img');
+      img.setAttribute('part', 'image');
+      const m = n.media && doc.media ? doc.media[n.media.index] : null;
+      if (m && m.ref) img.src = resolveMedia(m.ref, ctx);
+      if (n.media && n.media.desc) img.alt = n.media.desc;
+      if (n.style) img.style.cssText = styleCSS(n.style);
+      parent.appendChild(img);
+      renderChildren(doc, n.id, parent, ctx);
+      return;
+    }
+    case 'code': {
+      const pre = d.createElement('pre');
+      pre.setAttribute('part', 'code');
+      const code = d.createElement('code');
+      code.textContent = n.text || '';
+      pre.appendChild(code);
+      parent.appendChild(pre);
+      renderChildren(doc, n.id, parent, ctx);
+      return;
+    }
+    case 'formula': {
+      const div = d.createElement('div');
+      div.className = 'owl-formula';
+      div.setAttribute('part', 'formula');
+      if (n.text) div.setAttribute('data-latex', n.text);
+      div.textContent = n.text || '';
+      parent.appendChild(div);
+      renderChildren(doc, n.id, parent, ctx);
+      return;
+    }
+    default:
+      // Unknown node type: recurse into children so nothing is silently lost.
+      renderChildren(doc, n.id, parent, ctx);
+  }
+}
+
+function renderGroup(doc, n, parent, ctx) {
+  const d = parent.ownerDocument;
+  const kind = n.group ? n.group.kind : '';
+  if (kind === 'list') {
+    const ordered = n.attrs ? n.attrs['md.ordered'] === true : false;
+    const list = d.createElement(ordered ? 'ol' : 'ul');
+    list.setAttribute('part', 'list');
+    if (n.style) list.style.cssText = styleCSS(n.style);
+    parent.appendChild(list);
+    for (const child of n.children || []) {
+      const item = doc.nodes[child];
+      if (!item) continue;
+      const li = d.createElement('li');
+      appendLinkedText(li, item.text || '', item.links);
+      if (item.style) li.style.cssText = styleCSS(item.style);
+      list.appendChild(li);
+      // Nested blocks inside the item (tables, images, sub-lists).
+      for (const gc of item.children || []) {
+        const gn = doc.nodes[gc];
+        if (gn) renderNode(doc, gn, li, ctx);
+      }
+    }
+    return;
+  }
+  if (kind === 'sheet' || kind === 'slide') {
+    // Worksheet / slide container: keep the label for styling, render children.
+    const section = d.createElement('section');
+    section.className = `owl-${kind}`;
+    section.setAttribute('part', kind);
+    section.dataset.label = n.group.label || '';
+    if (n.style) section.style.cssText = styleCSS(n.style);
+    parent.appendChild(section);
+    // Slide canvas mode: when the slide page carries dims and every shape
+    // has a provenance bounding box, position each shape at its slide
+    // coordinates (percentages of the canvas). Shapes without boxes fall
+    // back to the flow layout for the whole page.
+    const isCanvasSlide = kind === 'slide' && ctx.canvas && (n.children || []).length > 0 &&
+      (n.children || []).every((cid) => {
+        const ch = doc.nodes[cid];
+        const b = ch && ch.prov && ch.prov[0] && ch.prov[0].bbox;
+        return b && typeof b.x0 === 'number' && typeof b.y0 === 'number' && typeof b.x1 === 'number';
+      });
+    if (isCanvasSlide) {
+      section.classList.add('owl-canvas');
+      for (const cid of n.children || []) {
+        const ch = doc.nodes[cid];
+        if (!ch || (ch.layer && ch.layer !== 'body')) continue;
+        const b = ch.prov[0].bbox;
+        const shape = d.createElement('div');
+        shape.className = 'owl-shape';
+        shape.style.left = `${(b.x0 / ctx.canvas.w) * 100}%`;
+        shape.style.top = `${(b.y0 / ctx.canvas.h) * 100}%`;
+        shape.style.width = `${((b.x1 - b.x0) / ctx.canvas.w) * 100}%`;
+        shape.style.height = `${((b.y1 - b.y0) / ctx.canvas.h) * 100}%`;
+        // Vertical text anchor (a:bodyPr, inherited from the layout/master).
+        const anchor = ch.attrs && ch.attrs['pptx.anchor'];
+        if (anchor === 'ctr' || anchor === 'b') {
+          shape.dataset.anchor = anchor;
+        }
+        renderNode(doc, ch, shape, ctx);
+        section.appendChild(shape);
+      }
+      return;
+    }
+    renderChildren(doc, n.id, section, ctx);
+    return;
+  }
+  // root and other containers: transparent.
+  renderChildren(doc, n.id, parent, ctx);
+}
+
+// renderTable projects TableData: header rows become thead/th, spans map to
+// rowspan/colspan, cell styles apply inline and cell links render as anchors.
+// The IR keeps cells covered by a span as zero-value placeholders behind the
+// span owner; layout skips them like an HTML table would, so merged grids do
+// not grow phantom columns/rows. Inside a worksheet page, tables whose cells
+// carry source coordinates render as spreadsheet grids (column-letter and
+// row-number rulers, numeric right-alignment) and feed the formula evaluator.
+function renderTable(doc, n, ctx) {
+  const d = ctx.d;
+  const td = n.table || { rows: 0, cols: 0, cells: [] };
+  const table = d.createElement('table');
+  table.setAttribute('part', 'table');
+  if (n.style) table.style.cssText = styleCSS(n.style);
+  const rows = td.cells || [];
+  let head = 0;
+  const rowHeader = (row) => row.length > 0 && row.every((c) => c && (c.header || !c.text));
+  while (head < rows.length && rowHeader(rows[head])) head++;
+
+  // Layout pass: for each row, walk cells with a physical column cursor. A
+  // zero-value cell is a covered placeholder when it stands inside the reach
+  // of the row's last colspan, or on a column occupied by an earlier
+  // rowspan; those are dropped. Everything else renders at the next free
+  // column and reserves its span footprint.
+  const occupied = new Set();
+  const placeholderLike = (c) =>
+    !c || (!c.text && !c.formula && !c.links && !c.style && !c.header && !c.attrs);
+  const laidOut = rows.map((row, r) => {
+    const out = [];
+    let col = 0;
+    let coverFrom = -1; // same-row colspan coverage window [coverFrom, coverTo]
+    let coverTo = -1;
+    for (const cell of row || []) {
+      const cs = cell && cell.colspan > 1 ? cell.colspan : 1;
+      const rs = cell && cell.rowspan > 1 ? cell.rowspan : 1;
+      if (placeholderLike(cell)) {
+        if (coverFrom <= coverTo) {
+          coverFrom++; // stands for a column consumed by the row's last colspan
+          continue;
+        }
+        if (occupied.has(`${r}:${col}`)) continue; // stands for a rowspan-covered column
+      }
+      while (occupied.has(`${r}:${col}`)) col++;
+      for (let rr = r; rr < r + rs; rr++) {
+        for (let cc = col; cc < col + cs; cc++) occupied.add(`${rr}:${cc}`);
+      }
+      out.push({ cell, rowspan: rs, colspan: cs, col, tableRow: r });
+      if (cs > 1) {
+        coverFrom = col + 1;
+        coverTo = col + cs - 1;
+      }
+      col += cs;
+    }
+    return out;
+  });
+
+  // Grid mode: worksheet tables with source coordinates. Rows keep their own
+  // sheet row number (readers drop empty rows, so table indices drift from
+  // worksheet rows); rows without coordinates are dense leading rows where
+  // table index + 1 is exact. Column letters derive from the smallest source
+  // column, defaulting to A.
+  let grid = null;
+  if (ctx.inSheet) {
+    let col0 = 1;
+    let col0Known = false;
+    for (const row of laidOut) {
+      for (const item of row) {
+        const c = item.cell;
+        if (c && typeof c.column === 'number') {
+          const candidate = c.column - item.col;
+          if (!col0Known || candidate < col0) {
+            col0 = candidate;
+            col0Known = true;
+          }
+        }
+      }
+    }
+    grid = { col0 };
+    table.className = 'owl-grid';
+    // Fixed layout: the narrow ruler column gets a width, the rest of the
+    // columns share the remaining space equally (spreadsheet-like grid).
+    const colgroup = d.createElement('colgroup');
+    const ruler = d.createElement('col');
+    ruler.className = 'owl-col-ruler';
+    colgroup.appendChild(ruler);
+    for (let i = 0; i < Math.max(td.cols, 1); i++) {
+      colgroup.appendChild(d.createElement('col'));
+    }
+    table.appendChild(colgroup);
+  }
+
+  const numericText = (t) => typeof t === 'string' && /^-?\(?[¥$€£]?\s?[\d,.]+\)?%?$/.test(t.trim()) && /\d/.test(t);
+
+  const sheet = ctx.inSheet ? ctx.sheetData : null;
+  // buildRow renders one laid-out row; used for header and body rows alike so
+  // the grid rulers (row numbers) appear on every row.
+  const buildRow = (row, header) => {
+    const tr = d.createElement('tr');
+    // This row's worksheet number: the source row of its first coordinate
+    // carrying cell, else table index + 1 (dense leading rows).
+    let sheetRow = null;
+    for (const item of row) {
+      if (item.cell && typeof item.cell.row === 'number') {
+        sheetRow = item.cell.row;
+        break;
+      }
+    }
+    if (sheetRow === null && row.length > 0 && row[0].cell) {
+      sheetRow = row[0].tableRow + 1;
+    }
+    if (grid) {
+      const ruler = d.createElement('th');
+      ruler.className = 'owl-rownum';
+      ruler.scope = 'row';
+      ruler.textContent = String(sheetRow ?? 1);
+      tr.appendChild(ruler);
+    }
+    for (const { cell, rowspan, colspan, col, tableRow } of row) {
+      const tag = header || (cell && cell.header) ? 'th' : 'td';
+      const el = d.createElement(tag);
+      if (rowspan > 1) el.setAttribute('rowspan', rowspan);
+      if (colspan > 1) el.setAttribute('colspan', colspan);
+      if (cell) {
+        if (cell.style) el.style.cssText = styleCSS(cell.style);
+        if (cell.text) {
+          appendLinkedText(el, cell.text, cell.links);
+          if (grid && !(cell.style && cell.style.align) && numericText(cell.text)) el.classList.add('owl-num');
+        } else if (cell.formula) {
+          const absRow = grid ? (cell.row ?? sheetRow ?? 1) : null;
+          const absCol = grid ? (cell.column ?? grid.col0 + col) : null;
+          addFormulaCell(el, cell, absCol, absRow, sheet);
+        } else {
+          appendLinkedText(el, '', cell.links);
+        }
+      }
+      if (grid) {
+        const absRow = (cell && typeof cell.row === 'number' ? cell.row : sheetRow) ?? 1;
+        const absCol = (cell && typeof cell.column === 'number' ? cell.column : grid.col0 + col);
+        sheet.cells.push({
+          key: `${absRow},${absCol}`,
+          num: cellValueNumber(cell),
+          text: cell && cell.text ? cell.text : '',
+          blank: !cell || (!cell.text && !cell.formula),
+        });
+      }
+      tr.appendChild(el);
+    }
+    return tr;
+  };
+
+  // Grid ruler row (column letters) merges into the same thead as the table's
+  // header rows (HTML allows only one thead).
+  const gridHead = grid ? d.createElement('thead') : null;
+  if (grid) {
+    const rulerRow = d.createElement('tr');
+    rulerRow.className = 'owl-grid-head';
+    const corner = d.createElement('th');
+    corner.setAttribute('aria-hidden', 'true');
+    rulerRow.appendChild(corner);
+    for (let i = 0; i < Math.max(td.cols, 1); i++) {
+      const th = d.createElement('th');
+      th.scope = 'col';
+      th.textContent = columnLabel(grid.col0 + i);
+      rulerRow.appendChild(th);
+    }
+    gridHead.appendChild(rulerRow);
+    for (let r = 0; r < head; r++) {
+      gridHead.appendChild(buildRow(laidOut[r], true));
+    }
+    table.appendChild(gridHead);
+  } else if (head > 0) {
+    const thead = d.createElement('thead');
+    for (let r = 0; r < head; r++) {
+      thead.appendChild(buildRow(laidOut[r], true));
+    }
+    table.appendChild(thead);
+  }
+  if (laidOut.length > head) {
+    const tbody = d.createElement('tbody');
+    for (let r = head; r < laidOut.length; r++) {
+      tbody.appendChild(buildRow(laidOut[r], false));
+    }
+    table.appendChild(tbody);
+  }
+  return table;
+}
+
+// addFormulaCell writes the formula preview into a cell and registers it for
+// the sheet's recalculation pass (grid mode); outside grids the formula text
+// stays as the preview.
+function addFormulaCell(el, cell, absCol, absRow, sheet) {
+  const f = el.ownerDocument.createElement('span');
+  f.className = 'owl-formula-cell';
+  f.setAttribute('part', 'formula');
+  f.textContent = `=${cell.formula}`;
+  el.appendChild(f);
+  if (sheet && absCol !== null && absRow !== null) {
+    sheet.formulas.push({ el, formula: cell.formula, fmt: cell.number_format || '', key: `${absRow},${absCol}` });
+  }
+}
+
+// cellValueNumber extracts the numeric value of a cell for the evaluator:
+// the IR raw value first, then a tolerant parse of the formatted text.
+function cellValueNumber(cell) {
+  if (!cell) return null;
+  if (cell.value !== undefined && cell.value !== null && cell.value !== '') {
+    const raw = Number(cell.value);
+    if (Number.isFinite(raw)) return raw;
+  }
+  if (typeof cell.text === 'string' && cell.text.trim() !== '') {
+    return parseNumericText(cell.text);
+  }
+  return null;
+}
+
+// recalcSheet evaluates registered formula cells after the whole worksheet is
+// rendered (references may point anywhere in the sheet, including other
+// formula cells). Rounds repeat until no pending formula resolves (chains),
+// with circular references left as formula text; unsupported formulas keep
+// the formula preview.
+function recalcSheet(section, sheetData) {
+  if (!sheetData) return;
+  const values = new Map();
+  for (const entry of sheetData.cells) values.set(entry.key, entry);
+  const pending = new Map(sheetData.formulas.map((f) => [f.key, f]));
+  const results = new Map();
+  const d = section.ownerDocument;
+  let rounds = pending.size + 1;
+  while (rounds-- > 0 && pending.size > 0) {
+    let progressed = false;
+    for (const [key, f] of [...pending]) {
+      const result = evalFormula(f.formula, values);
+      if (result.error !== undefined && result.error !== null) {
+        results.set(key, result);
+        pending.delete(key);
+        progressed = true;
+      } else if (result.error === null) {
+        results.set(key, { error: null }); // unsupported: keep formula text
+        pending.delete(key);
+        progressed = true;
+      } else {
+        // evaluated: publish so chained formulas can resolve next round
+        const v = result.value;
+        let text;
+        if (v.b !== undefined) text = v.b ? 'TRUE' : 'FALSE';
+        else if (v.s !== undefined) text = v.s;
+        else text = formatWithPattern(v.n, f.fmt);
+        const numParsed = v.n !== undefined ? v.n : parseNumericText(text);
+        values.set(key, { key, num: numParsed, text, blank: false });
+        results.set(key, result);
+        pending.delete(key);
+        progressed = true;
+      }
+    }
+    if (!progressed) break; // circular references
+  }
+  for (const f of sheetData.formulas) {
+    const result = results.get(f.key) || { error: null };
+    while (f.el.firstChild) f.el.removeChild(f.el.firstChild);
+    if (result.error !== undefined) {
+      if (result.error === null) {
+        f.el.textContent = `=${f.formula}`;
+        continue;
+      }
+      const errEl = d.createElement('span');
+      errEl.className = 'owl-formula-error';
+      errEl.textContent = result.error;
+      f.el.appendChild(errEl);
+      f.el.title = `=${f.formula}`;
+      continue;
+    }
+    const v = result.value;
+    let text;
+    if (v.b !== undefined) text = v.b ? 'TRUE' : 'FALSE';
+    else if (v.s !== undefined) text = v.s;
+    else text = formatWithPattern(v.n, f.fmt);
+    const out = d.createElement('span');
+    out.className = 'owl-num';
+    out.textContent = text;
+    f.el.appendChild(out);
+    f.el.title = `=${f.formula}`;
+  }
+}
+
+// resolveMedia resolves a media ref against the base URL (data: and absolute
+// http(s) URLs pass through).
+function resolveMedia(ref, ctx) {
+  if (/^(data:|https?:)/i.test(ref)) return ref;
+  try {
+    return new URL(ref, ctx.base).href;
+  } catch {
+    return ref;
+  }
+}
+
+// The element base falls back to an inert class outside browsers, so
+// importing the module for SSR is safe: the class is defined (and the named
+// export exists) everywhere, while registration below stays browser-only.
+const ElementBase = typeof HTMLElement !== 'undefined' ? HTMLElement : class {};
+
+class OwlViewElement extends ElementBase {
+  static get observedAttributes() { return ['src', 'hide-name', 'no-toolbar']; }
+
+  connectedCallback() {
+    if (!this.shadowRoot) {
+      this.attachShadow({ mode: 'open' });
+    }
+    if (this.hasAttribute('src')) {
+      this.load();
+    }
+  }
+
+  attributeChangedCallback(name, oldValue, newValue) {
+    if (oldValue === newValue || !this.isConnected) return;
+    if (name === 'src') {
+      if (newValue) this.load();
+      return;
+    }
+    // hide-name / no-toolbar: re-render the last document so the change
+    // applies live (works for src, manifest-src and setData usage).
+    if (this._manifest) {
+      const manifest = this._manifest;
+      const src = this.getAttribute('src');
+      this._manifest = null;
+      this.loadManifest(manifest, src);
+    } else if (this._ir) {
+      this.setData(this._ir);
+    }
+  }
+
+  // load fetches the IR JSON from the src attribute and renders it; the
+  // promise resolves with the content root (docx-preview's renderAsync
+  // contract shape: the stable surface is the function, and it is async).
+  load() {
+    const src = this.getAttribute('src');
+    if (!src) return Promise.resolve(null);
+    if (!this.shadowRoot) {
+      this.attachShadow({ mode: 'open' });
+    }
+    const style = this.shadowRoot.ownerDocument.createElement('style');
+    style.textContent = CSS;
+    this.shadowRoot.innerHTML = '';
+    this.shadowRoot.appendChild(style);
+    const loading = this.shadowRoot.ownerDocument.createElement('div');
+    loading.className = 'owl-loading';
+    loading.setAttribute('part', 'loading');
+    loading.textContent = 'Loading …';
+    this.shadowRoot.appendChild(loading);
+    return fetch(src)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((json) => {
+        // owl -format json-slices output: a slice manifest drives lazy
+        // loading (one payload per worksheet/slide, fetched on activation).
+        if (json && typeof json === 'object' && json.kind === 'owl-slice-manifest') {
+          return this.loadManifest(json, src);
+        }
+        this._manifest = null;
+        const root = this.setData(json);
+        this.dispatchEvent(new CustomEvent('owl-loaded', { detail: { src } }));
+        return root;
+      })
+      .catch((error) => {
+        this.showError(`owl-view: failed to load ${src}: ${error.message}`);
+        this.dispatchEvent(new CustomEvent('owl-error', { detail: { src, error } }));
+        return null;
+      });
+  }
+
+  // setData renders an IR document programmatically and returns the content
+  // root. The media base defaults to the src attribute's directory so relative
+  // refs resolve the same way as in fetch mode.
+  setData(ir) {
+    this._ir = ir;
+    this._manifest = null;
+    if (!this.shadowRoot) {
+      this.attachShadow({ mode: 'open' });
+    }
+    const style = this.shadowRoot.ownerDocument.createElement('style');
+    style.textContent = CSS;
+    this.shadowRoot.innerHTML = '';
+    this.shadowRoot.appendChild(style);
+    const root = this.shadowRoot.ownerDocument.createElement('div');
+    root.className = 'owl-doc';
+    root.setAttribute('part', 'doc');
+    this.shadowRoot.appendChild(root);
+    const base = this.getAttribute('base') ||
+      (this.hasAttribute('src') ? new URL('.', new URL(this.getAttribute('src'), location.href)).href : '');
+    renderIR(ir, root, {
+      base,
+      hideName: this.hasAttribute('hide-name'),
+      noToolbar: this.hasAttribute('no-toolbar'),
+    });
+    return root;
+  }
+
+  // loadManifest renders an owl-slice-manifest (owl -format json-slices
+  // output): the toolbar and the worksheet tabs or slide pager are built
+  // from the manifest itself, and each slice payload is fetched on first
+  // activation, rendered into its page shell and kept cached for instant
+  // revisits; the next entry prefetches in the background so paging feels
+  // immediate. Returns the content root.
+  loadManifest(manifest, src) {
+    this._manifest = manifest;
+    this._ir = null;
+    if (!this.shadowRoot) {
+      this.attachShadow({ mode: 'open' });
+    }
+    const doc = this.shadowRoot.ownerDocument;
+    const style = doc.createElement('style');
+    style.textContent = CSS;
+    this.shadowRoot.innerHTML = '';
+    this.shadowRoot.appendChild(style);
+    const root = doc.createElement('div');
+    root.className = 'owl-doc';
+    root.setAttribute('part', 'doc');
+    this.shadowRoot.appendChild(root);
+
+    const opts = {
+      base: new URL('.', new URL(src, location.href)).href,
+      hideName: this.hasAttribute('hide-name'),
+      noToolbar: this.hasAttribute('no-toolbar'),
+    };
+    const entries = Array.isArray(manifest.entries) ? manifest.entries : [];
+    const sliced = entries.length > 1 &&
+      (manifest.slices === 'sheets' || manifest.slices === 'slides');
+    const entryFile = (i) => (entries[i] && entries[i].file) || `slice-${i}.json`;
+    if (!sliced) {
+      // A single slice is just a document: fetch it and take the ordinary
+      // rendering path (its Source/Format carry the chrome).
+      return fetch(new URL(entryFile(0), opts.base).href)
+        .then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json(); })
+        .then((ir) => {
+          const r = this.setData(ir);
+          this.dispatchEvent(new CustomEvent('owl-loaded', { detail: { src, manifest: true } }));
+          return r;
+        })
+        .catch((error) => {
+          this.showError(`owl-view: failed to load ${src}: ${error.message}`);
+          this.dispatchEvent(new CustomEvent('owl-error', { detail: { src, error } }));
+          return null;
+        });
+    }
+
+    root.classList.add('owl-paged');
+    root.tabIndex = 0;
+    const isSheets = manifest.slices === 'sheets';
+    const area = doc.createElement('div');
+    area.className = 'owl-page-area';
+    root.appendChild(area);
+
+    // One shell per entry, upfront: slide frames get their aspect ratio
+    // from the manifest's page facts so layout is stable while loading;
+    // unfilled bodies show a loading hint.
+    const shells = entries.map((entry) => {
+      const kind = isSheets ? 'sheet' : 'slide';
+      const dims = !isSheets && entry.width > 0 && entry.height > 0
+        ? { width: entry.width, height: entry.height }
+        : null;
+      const shell = createPageShell({ kind, label: entry.label || '', dims }, area, doc);
+      const hint = doc.createElement('div');
+      hint.className = 'owl-loading';
+      hint.setAttribute('part', 'loading');
+      hint.textContent = 'Loading …';
+      shell.firstChild.appendChild(hint);
+      return shell;
+    });
+
+    const cache = new Map();
+    const fetchSlice = (i) => {
+      if (cache.has(i)) return Promise.resolve(cache.get(i));
+      return fetch(new URL(entryFile(i), opts.base).href)
+        .then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json(); })
+        .then((ir) => { cache.set(i, ir); return ir; });
+    };
+
+    // Navigation mirrors buildNav: sheet tabs or a ‹ n/N › pager, plus the
+    // same keyboard map (arrows, PageUp/PageDown, Home/End).
+    let current = -1;
+    let prev = null;
+    let next = null;
+    let statusEl = null;
+    let tabs = null;
+    const setStatus = () => {
+      if (statusEl) statusEl.textContent = `${current + 1} / ${entries.length}`;
+      if (prev) prev.disabled = current === 0;
+      if (next) next.disabled = current === entries.length - 1;
+      if (tabs) {
+        Array.from(tabs.children).forEach((tab, idx) => {
+          tab.setAttribute('aria-selected', idx === current ? 'true' : 'false');
+        });
+        if (tabs.children[current]) tabs.children[current].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+    };
+    const activate = (i) => {
+      current = Math.max(0, Math.min(entries.length - 1, i));
+      shells.forEach((shell, idx) => { shell.hidden = idx !== current; });
+      setStatus();
+      this.dispatchEvent(new CustomEvent('owl-slice', { detail: { index: current, entry: entries[current] } }));
+      const shell = shells[current];
+      if (shell.dataset.filled) return Promise.resolve(shell);
+      return fetchSlice(current)
+        .then((ir) => {
+          if (shell.dataset.filled) return shell; // superseded while fetching
+          const pages = partitionPages(ir);
+          const ctx = { doc: ir, base: opts.base, d: doc };
+          shell.firstChild.textContent = '';
+          fillPage(ir, pages[0], shell, area, ctx);
+          shell.dataset.filled = '1';
+          if (current + 1 < entries.length) fetchSlice(current + 1).catch(() => {});
+          return shell;
+        })
+        .catch((error) => {
+          shell.firstChild.textContent = '';
+          const err = doc.createElement('div');
+          err.className = 'owl-error';
+          err.textContent = `owl-view: failed to load slice ${current + 1}: ${error.message}`;
+          shell.firstChild.appendChild(err);
+          this.dispatchEvent(new CustomEvent('owl-error', { detail: { src, index: current, error } }));
+          return shell;
+        });
+    };
+    const goto = (delta) => activate(current + delta);
+
+    if (isSheets) {
+      const bar = doc.createElement('div');
+      bar.className = 'owl-tabs';
+      bar.setAttribute('part', 'tabs');
+      bar.setAttribute('role', 'tablist');
+      entries.forEach((entry, idx) => {
+        const tab = doc.createElement('button');
+        tab.type = 'button';
+        tab.setAttribute('role', 'tab');
+        tab.setAttribute('part', 'tab');
+        tab.textContent = entry.label || entry.id || `sheet-${idx + 1}`;
+        tab.addEventListener('click', () => activate(idx));
+        bar.appendChild(tab);
+      });
+      root.appendChild(bar);
+      tabs = bar;
+    } else {
+      const bar = doc.createElement('div');
+      bar.className = 'owl-pager';
+      bar.setAttribute('part', 'pager');
+      prev = doc.createElement('button');
+      prev.setAttribute('part', 'pager-btn');
+      prev.type = 'button';
+      prev.textContent = '‹';
+      prev.setAttribute('aria-label', 'previous page');
+      statusEl = doc.createElement('span');
+      statusEl.className = 'owl-pager-status';
+      statusEl.setAttribute('part', 'pager-status');
+      next = doc.createElement('button');
+      next.setAttribute('part', 'pager-btn');
+      next.type = 'button';
+      next.textContent = '›';
+      next.setAttribute('aria-label', 'next page');
+      prev.addEventListener('click', () => goto(-1));
+      next.addEventListener('click', () => goto(1));
+      bar.append(prev, statusEl, next);
+      root.appendChild(bar);
+    }
+    root.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      switch (e.key) {
+        case 'ArrowRight': case 'PageDown': goto(1); break;
+        case 'ArrowLeft': case 'PageUp': goto(-1); break;
+        case 'Home': activate(0); break;
+        case 'End': activate(entries.length - 1); break;
+        default: return;
+      }
+      e.preventDefault();
+    });
+    if (!opts.noToolbar) {
+      buildToolbar({ format: manifest.format, source: manifest.source }, root, doc, opts);
+    }
+    return activate(0).then(() => {
+      this.dispatchEvent(new CustomEvent('owl-loaded', { detail: { src, manifest: true } }));
+      return root;
+    });
+  }
+
+  showError(message) {
+    if (!this.shadowRoot) {
+      this.attachShadow({ mode: 'open' });
+    }
+    const style = this.shadowRoot.ownerDocument.createElement('style');
+    style.textContent = CSS;
+    this.shadowRoot.innerHTML = '';
+    this.shadowRoot.appendChild(style);
+    const err = this.shadowRoot.ownerDocument.createElement('div');
+    err.className = 'owl-error';
+    err.textContent = message;
+    this.shadowRoot.appendChild(err);
+  }
+}
+
+// Register only in a browser context so the module stays importable elsewhere.
+if (typeof window !== 'undefined' && window.customElements && !customElements.get('owl-view')) {
+  customElements.define('owl-view', OwlViewElement);
+}
+
+export { OwlViewElement, SUPPORTED_SCHEMA, evalFormula, formatWithPattern, tokenizeFormula };

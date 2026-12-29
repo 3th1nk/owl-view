@@ -1,0 +1,38 @@
+{
+  "kind": "owl-slice-manifest",
+  "schema": 1,
+  "format": "xlsx",
+  "source": {
+    "name": "sample-xlsx.xlsx",
+    "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "size": 10313,
+    "sha256": "302a2090128dd28eaeb875bcc7a40e953a83c7d9803a259a9e646f3e80125bb5"
+  },
+  "slices": "sheets",
+  "entries": [
+    {
+      "id": "sheet-1",
+      "label": "摘要",
+      "file": "slice-0.json",
+      "bytes": 3593
+    },
+    {
+      "id": "sheet-2",
+      "label": "月度明细",
+      "file": "slice-1.json",
+      "bytes": 7174
+    },
+    {
+      "id": "sheet-3",
+      "label": "渠道转化",
+      "file": "slice-2.json",
+      "bytes": 2713
+    },
+    {
+      "id": "sheet-4",
+      "label": "历史对比",
+      "file": "slice-3.json",
+      "bytes": 2900
+    }
+  ]
+}

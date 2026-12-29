@@ -1,0 +1,33 @@
+{
+  "name": "owl-view",
+  "version": "0.1.0",
+  "description": "Framework-agnostic web component that renders owl IR JSON (the structured output of the owl document parsing library) in the browser.",
+  "type": "module",
+  "main": "src/owl-view.js",
+  "types": "src/owl-view.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/owl-view.d.ts",
+      "default": "./src/owl-view.js"
+    }
+  },
+  "files": [
+    "src"
+  ],
+  "sideEffects": true,
+  "scripts": {
+    "demo": "python3 demo/server.py 8080"
+  },
+  "keywords": [
+    "owl",
+    "document",
+    "preview",
+    "web-component",
+    "custom-element"
+  ],
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/3th1nk/owl-view.git"
+  }
+}

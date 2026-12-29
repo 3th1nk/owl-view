@@ -1,0 +1,377 @@
+{
+ "ext": {},
+ "format": "odt",
+ "media": [
+  {
+   "ref": "Pictures/logo.png"
+  }
+ ],
+ "nodes": [
+  {
+   "children": [
+    1,
+    2,
+    3,
+    6,
+    9,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "group": {
+    "kind": "root"
+   },
+   "id": 0,
+   "type": "group"
+  },
+  {
+   "id": 1,
+   "layer": "body",
+   "level": 1,
+   "text": "标题一",
+   "type": "title"
+  },
+  {
+   "id": 2,
+   "layer": "body",
+   "style": {
+    "bold": true,
+    "font_name": "Liberation Serif",
+    "font_size": 14,
+    "italic": true
+   },
+   "text": "粗斜正文加粗片段结束",
+   "type": "text"
+  },
+  {
+   "attrs": {
+    "md.ordered": false,
+    "odf.ordered": false
+   },
+   "children": [
+    4,
+    5
+   ],
+   "group": {
+    "kind": "list"
+   },
+   "id": 3,
+   "layer": "body",
+   "type": "group"
+  },
+  {
+   "id": 4,
+   "layer": "body",
+   "parent": 3,
+   "text": "无序项甲",
+   "type": "list_item"
+  },
+  {
+   "id": 5,
+   "layer": "body",
+   "parent": 3,
+   "text": "无序项乙",
+   "type": "list_item"
+  },
+  {
+   "attrs": {
+    "md.ordered": true,
+    "odf.ordered": true
+   },
+   "children": [
+    7,
+    8
+   ],
+   "group": {
+    "kind": "list"
+   },
+   "id": 6,
+   "layer": "body",
+   "type": "group"
+  },
+  {
+   "id": 7,
+   "layer": "body",
+   "parent": 6,
+   "text": "有序项一",
+   "type": "list_item"
+  },
+  {
+   "id": 8,
+   "layer": "body",
+   "parent": 6,
+   "text": "有序项二",
+   "type": "list_item"
+  },
+  {
+   "children": [
+    10
+   ],
+   "id": 9,
+   "layer": "body",
+   "text": "图片前图片后",
+   "type": "text"
+  },
+  {
+   "id": 10,
+   "layer": "body",
+   "media": {
+    "index": 0
+   },
+   "parent": 9,
+   "type": "picture"
+  },
+  {
+   "id": 11,
+   "layer": "body",
+   "table": {
+    "cells": [
+     [
+      {
+       "colspan": 1,
+       "header": true,
+       "text": "列A"
+      },
+      {
+       "colspan": 1,
+       "header": true,
+       "text": "列B"
+      },
+      {
+       "colspan": 1,
+       "header": true,
+       "text": "列C"
+      }
+     ],
+     [
+      {
+       "colspan": 1,
+       "text": "甲1"
+      },
+      {
+       "colspan": 1,
+       "text": "乙1"
+      },
+      {
+       "colspan": 1,
+       "text": "丙1"
+      }
+     ],
+     [
+      {
+       "colspan": 1,
+       "text": "甲2"
+      },
+      {
+       "colspan": 1,
+       "text": "乙2"
+      },
+      {
+       "colspan": 1,
+       "text": "丙2"
+      }
+     ]
+    ],
+    "cols": 3,
+    "rows": 3
+   },
+   "type": "table"
+  },
+  {
+   "id": 12,
+   "layer": "body",
+   "table": {
+    "cells": [
+     [
+      {
+       "colspan": 2,
+       "text": "横跨两列"
+      },
+      {},
+      {
+       "colspan": 1,
+       "text": "右"
+      }
+     ],
+     [
+      {
+       "colspan": 1,
+       "rowspan": 2,
+       "text": "纵跨两行"
+      },
+      {
+       "colspan": 1,
+       "text": "中1"
+      },
+      {
+       "colspan": 1,
+       "text": "右1"
+      }
+     ],
+     [
+      {},
+      {
+       "colspan": 1,
+       "text": "中2"
+      },
+      {
+       "colspan": 1,
+       "text": "右2"
+      }
+     ]
+    ],
+    "cols": 3,
+    "rows": 3
+   },
+   "type": "table"
+  },
+  {
+   "id": 13,
+   "layer": "body",
+   "text": "文档尾",
+   "type": "text"
+  },
+  {
+   "id": 14,
+   "layer": "body",
+   "level": 2,
+   "text": "第二章 标题层级与配色",
+   "type": "section_header"
+  },
+  {
+   "id": 15,
+   "layer": "body",
+   "level": 3,
+   "text": "2.1 小节示例",
+   "type": "section_header"
+  },
+  {
+   "id": 16,
+   "layer": "body",
+   "style": {
+    "color": "B00020"
+   },
+   "text": "本段包含彩色文本:红色告警片段与绿色指标片段,用于验证字符级样式。",
+   "type": "text"
+  },
+  {
+   "id": 17,
+   "layer": "body",
+   "style": {
+    "align": "center"
+   },
+   "text": "居中的落款:数据平台团队",
+   "type": "text"
+  },
+  {
+   "id": 18,
+   "layer": "body",
+   "table": {
+    "cells": [
+     [
+      {
+       "colspan": 1,
+       "header": true,
+       "text": "维度"
+      },
+      {
+       "colspan": 1,
+       "header": true,
+       "text": "本季"
+      },
+      {
+       "colspan": 1,
+       "header": true,
+       "text": "上季"
+      }
+     ],
+     [
+      {
+       "colspan": 1,
+       "text": "GMV(万元)"
+      },
+      {
+       "colspan": 1,
+       "text": "1,532.9"
+      },
+      {
+       "colspan": 1,
+       "text": "1,236.4"
+      }
+     ],
+     [
+      {
+       "colspan": 1,
+       "text": "活跃用户"
+      },
+      {
+       "colspan": 1,
+       "text": "128,301"
+      },
+      {
+       "colspan": 1,
+       "text": "96,204"
+      }
+     ]
+    ],
+    "cols": 3,
+    "rows": 3
+   },
+   "type": "table"
+  },
+  {
+   "id": 19,
+   "layer": "body",
+   "style": {
+    "color": "808080",
+    "font_size": 10
+   },
+   "text": "注:以上数据为演示样例,非真实经营数据。",
+   "type": "text"
+  },
+  {
+   "attrs": {
+    "odf.part": "header"
+   },
+   "id": 20,
+   "layer": "furniture",
+   "text": "页眉文字",
+   "type": "text"
+  },
+  {
+   "attrs": {
+    "odf.part": "footer"
+   },
+   "id": 21,
+   "layer": "furniture",
+   "text": "页脚文字",
+   "type": "text"
+  },
+  {
+   "attrs": {
+    "odf.part": "footnote"
+   },
+   "id": 22,
+   "layer": "notes",
+   "text": "脚注文字",
+   "type": "text"
+  }
+ ],
+ "root": 0,
+ "schema": 1,
+ "source": {
+  "mime": "application/vnd.oasis.opendocument.text",
+  "name": "/tmp/owl-ir/srcdocs/odt/sample-odt-richer.odt",
+  "sha256": "c204436ad39e8486508ef654599e7fc122fcd9ce2244213d4fc1c2c977124186",
+  "size": 2747
+ }
+}
