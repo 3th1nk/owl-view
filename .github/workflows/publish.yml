@@ -41,7 +41,7 @@ jobs:
           node -e "import('./src/owl-view.js').then(m => { if (!m.OwlViewElement || !m.renderIR) throw new Error('missing exports'); })"
 
       - name: publish to npm (trusted publishing)
-        run: npm publish --loglevel=silly
+        run: npm publish
 
       - name: create GitHub release
         env:
