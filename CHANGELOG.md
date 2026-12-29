@@ -4,6 +4,10 @@ All notable changes to owl-view are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions align with
 the IR schema matrix in the README (0.1.x targets owl IR schema 1).
 
+## Unreleased
+
+- Fixed: resolve the wire-level styles dictionary — cells carrying `style_ref` (owl's interned repeated formats) rendered without their style and number format since 0.1.0; both manifest-lazy and ordinary documents are affected.
+
 ## 0.1.0 — initial release
 
 - Framework-agnostic `<owl-view>` web component rendering owl IR JSON (schema 1): single zero-dependency ES module, SSR-safe import, no build step required.

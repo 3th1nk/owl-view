@@ -885,6 +885,7 @@ export function renderIR(ir, container, opts = {}) {
     warn.textContent = `Rendered by owl-view for IR schema ${SUPPORTED_SCHEMA}; document is schema ${ir.schema} (newer fields may be omitted).`;
     container.appendChild(warn);
   }
+  resolveStyleRefs(ir);
   const ctx = { doc: ir, base: opts.base || (typeof location !== 'undefined' ? location.href : ''), d: container.ownerDocument };
   const pages = partitionPages(ir);
   const paged = pages.some((p) => p.kind !== 'flow');
@@ -1151,6 +1152,40 @@ function buildNav(ir, container, pages, pageEls, doc) {
     e.preventDefault();
   });
   show(0);
+}
+
+// resolveStyleRefs materializes the wire-level styles dictionary: owl's
+// MarshalJSON interns format records shared by 2+ sites into document-level
+// `styles` and leaves a `style_ref` index at the site. Resolution mirrors
+// owl's UnmarshalJSON — the site takes the record's style (and, for cells,
+// number format when it has none inline) — and is idempotent, so re-renders
+// (attribute changes, manifest revisits) are safe.
+function resolveStyleRefs(ir) {
+  const styles = ir.styles;
+  if (!Array.isArray(styles) || styles.length === 0) return;
+  const walkTable = (td) => {
+    for (const row of td.cells || []) {
+      for (const c of row) {
+        if (c && c.style_ref != null) {
+          const rec = styles[c.style_ref];
+          if (rec) {
+            if (rec.style) c.style = rec.style;
+            if (!c.number_format) c.number_format = rec.number_format || '';
+          }
+          delete c.style_ref;
+        }
+        (c.nested_tables || []).forEach(walkTable);
+      }
+    }
+  };
+  for (const n of ir.nodes || []) {
+    if (n.style_ref != null) {
+      const rec = styles[n.style_ref];
+      if (rec && rec.style) n.style = rec.style;
+      delete n.style_ref;
+    }
+    if (n.table) walkTable(n.table);
+  }
 }
 
 // partitionPages splits root children into pages: slide/sheet groups become
@@ -1911,6 +1946,7 @@ class OwlViewElement extends ElementBase {
       return fetchSlice(current)
         .then((ir) => {
           if (shell.dataset.filled) return shell; // superseded while fetching
+          resolveStyleRefs(ir);
           const pages = partitionPages(ir);
           const ctx = { doc: ir, base: opts.base, d: doc };
           shell.firstChild.textContent = '';
