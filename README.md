@@ -44,9 +44,15 @@ TypeScript editors) anywhere static files are served and reference it with
 
 Publishing checklist for maintainers: the `package.json` at the repo root is
 publish-ready (`files` ships `src/` only; `exports` maps the type
-definitions). Release needs an npm account, a `git init` + GitHub repository
-for the `repository` field, and `npm publish`; version the package in lockstep
-with the IR schema matrix below (0.1.x targets schema 1).
+definitions). Release needs an npm account with 2FA, a `git init` + GitHub
+repository for the `repository` field, and `npm publish`. Auth works best via
+a granular access token (npmjs.com → Access Tokens): permission **Read and
+write**, packages **All packages** (or `owl-view`), expiry 30 days — granular
+tokens bypass the login OTP entirely. Configure it once with
+`npm config set //registry.npmjs.org/:_authToken=<token>` and publish against
+the official registry (`npm publish --registry=https://registry.npmjs.org`;
+mirror registries do not serve auth). Version the package in lockstep with
+the IR schema matrix below (0.1.x targets schema 1).
 
 ## Usage
 
