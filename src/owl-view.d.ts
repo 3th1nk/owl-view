@@ -154,6 +154,26 @@ export declare function formatWithPattern(n: number, fmt: string): string;
 /** Tokenizes a formula source into the engine's token stream. */
 export declare function tokenizeFormula(src: string): unknown[];
 
+/**
+ * Splits a document's body-layer root children into render pages: one page
+ * per slide/sheet group, surrounding content merged into flow buckets.
+ * Exported for custom renderers and tests.
+ */
+export declare function partitionPages(ir: OwlIRDocument): Array<{
+  kind: 'flow' | 'sheet' | 'slide';
+  node?: number;
+  label?: string;
+  items?: number[];
+  dims?: { width: number; height: number };
+}>;
+
+/**
+ * Materializes the wire-level styles dictionary: sites carrying `style_ref`
+ * take the record's style (and, absent an inline one, its number format).
+ * Mutates the document in place; idempotent.
+ */
+export declare function resolveStyleRefs(ir: OwlIRDocument): void;
+
 declare global {
   interface HTMLElementTagNameMap {
     'owl-view': OwlViewElement;

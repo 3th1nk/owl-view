@@ -40,6 +40,39 @@ const SUPPORTED_SCHEMA = 1;
 
 const CSS = `
 :host { display: block; }
+/* Dark theme: opt-in through the "theme" attribute — light (default) keeps
+   today's palette, "dark" swaps the palette below, "auto" follows the OS
+   preference. Values defined here stay *defaults*: a business layer that sets
+   the same custom properties on the element (inline) or an ancestor still
+   overrides them, exactly like in the light theme. */
+:host([theme='dark']) {
+  color-scheme: dark;
+  --owl-text-color: #e8eaed;
+  --owl-page-bg: #1b1d20;
+  --owl-page-border: #34383d;
+  --owl-sheet-bg: #1b1d20;
+  --owl-border-color: #3a3f45;
+  --owl-header-bg: rgba(255, 255, 255, 0.09);
+  --owl-ruler-color: #9aa3ad;
+  --owl-muted-color: rgba(200, 206, 214, 0.9);
+  --owl-code-bg: rgba(255, 255, 255, 0.08);
+  --owl-accent-color: #4fa08a;
+}
+@media (prefers-color-scheme: dark) {
+  :host([theme='auto']) {
+    color-scheme: dark;
+    --owl-text-color: #e8eaed;
+    --owl-page-bg: #1b1d20;
+    --owl-page-border: #34383d;
+    --owl-sheet-bg: #1b1d20;
+    --owl-border-color: #3a3f45;
+    --owl-header-bg: rgba(255, 255, 255, 0.09);
+    --owl-ruler-color: #9aa3ad;
+    --owl-muted-color: rgba(200, 206, 214, 0.9);
+    --owl-code-bg: rgba(255, 255, 255, 0.08);
+    --owl-accent-color: #4fa08a;
+  }
+}
 .owl-doc {
   line-height: 1.55;
   font-family: var(--owl-font, system-ui, sans-serif);
@@ -687,6 +720,57 @@ function entryToValue(entry) {
   return str(entry.text);
 }
 
+// parseCriteria compiles an Excel criteria value into a matcher: an optional
+// comparison operator prefix (">=5", "<>x") followed by a number or text;
+// bare values match by equality (numbers numerically, text case-
+// insensitively). Blank cells never match.
+function parseCriteria(v) {
+  let op = 'eq';
+  let target;
+  if (v !== null && typeof v === 'object' && v.n !== undefined) target = v.n;
+  else if (v !== null && typeof v === 'object' && v.b !== undefined) target = v.b;
+  else {
+    const s = v === null ? '' : (typeof v === 'object' ? String(v.s ?? '') : String(v));
+    const m = /^(>=|<=|<>|=|>|<)([\s\S]*)$/.exec(s);
+    if (m) {
+      op = { '>=': 'ge', '<=': 'le', '<>': 'ne', '=': 'eq', '>': 'gt', '<': 'lt' }[m[1]];
+      const rest = m[2].trim();
+      const parsed = parseNumericText(rest);
+      target = parsed !== null ? parsed : rest;
+    } else {
+      const parsed = parseNumericText(s);
+      target = s !== '' && parsed !== null ? parsed : s;
+    }
+  }
+  return (item) => matchCriteria(item, op, target);
+}
+
+// matchCriteria applies one compiled criterion to an evaluator value. Ordered
+// comparisons against a numeric target only accept numeric cells (Excel
+// semantics); equality falls back to case-insensitive text comparison.
+function matchCriteria(item, op, target) {
+  if (item === null) return false;
+  const numeric = typeof target === 'number';
+  if (numeric && item.n === undefined && op !== 'eq' && op !== 'ne') return false;
+  const asCmp = () => {
+    if (numeric && item.n !== undefined) return item.n - target;
+    const is = item.s !== undefined ? item.s
+      : item.n !== undefined ? trimNumber(item.n)
+      : item.b !== undefined ? (item.b ? 'TRUE' : 'FALSE') : '';
+    const ts = typeof target === 'boolean' ? (target ? 'TRUE' : 'FALSE') : String(target);
+    const a = is.toLowerCase(), b = ts.toLowerCase();
+    return a < b ? -1 : a > b ? 1 : 0;
+  };
+  switch (op) {
+    case 'eq': return asCmp() === 0;
+    case 'ne': return asCmp() !== 0;
+    case 'gt': return asCmp() > 0;
+    case 'lt': return asCmp() < 0;
+    case 'ge': return asCmp() >= 0;
+    default: return asCmp() <= 0;
+  }
+}
+
 function evaluateFunction(node, values, visiting) {
   const name = node[1];
   if (AGGREGATE_FUNCS.has(name)) {
@@ -754,7 +838,7 @@ function evaluateFunction(node, values, visiting) {
       const raw = node[2][0];
       if (raw[0] === 'ref') {
         const entry = values.get(`${raw[1]},${raw[2]}`);
-        return bool(!entry || entry.blank);
+        return bool(!entry || !!entry.blank);
       }
       if (raw[0] === 'range') return bool(false);
       return bool(false);
@@ -793,6 +877,34 @@ function evaluateFunction(node, values, visiting) {
       if (isErr(d)) return d;
       const f = Math.pow(10, d.n);
       return num(Math.sign(v.n) * Math.floor(Math.abs(v.n) * f) / f);
+    }
+    case 'COUNTIF': case 'SUMIF': case 'AVERAGEIF': {
+      const critV = evaluateNode(node[2][1], values, visiting);
+      if (isErr(critV)) return critV;
+      const matcher = parseCriteria(critV);
+      const rangeArg = node[2][0];
+      if (rangeArg[0] !== 'range') return errV('#VALUE!');
+      const sumArg = name === 'COUNTIF' ? rangeArg : (node[2].length > 2 ? node[2][2] : rangeArg);
+      if (sumArg[0] !== 'range') return errV('#VALUE!');
+      const box = rangeArg[1], sbox = sumArg[1];
+      let sum = 0, count = 0;
+      for (let r = box.r1; r <= box.r2; r++) {
+        for (let c = box.c1; c <= box.c2; c++) {
+          const item = entryToValue(values.get(`${r},${c}`));
+          if (!matcher(item)) continue;
+          count++;
+          if (name !== 'COUNTIF') {
+            // the sum range rides the same shape offset by its top-left corner
+            const sr = Math.min(sbox.r1 + (r - box.r1), sbox.r2);
+            const sc = Math.min(sbox.c1 + (c - box.c1), sbox.c2);
+            const sv = entryToValue(values.get(`${sr},${sc}`));
+            if (sv !== null && sv.n !== undefined && Number.isFinite(sv.n)) sum += sv.n;
+          }
+        }
+      }
+      if (name === 'COUNTIF') return num(count);
+      if (name === 'AVERAGEIF') return count ? num(sum / count) : errV('#DIV/0!');
+      return num(sum);
     }
     default:
       return errV('#NAME?'); // unsupported function → caller falls back
@@ -1741,7 +1853,7 @@ function resolveMedia(ref, ctx) {
 const ElementBase = typeof HTMLElement !== 'undefined' ? HTMLElement : class {};
 
 class OwlViewElement extends ElementBase {
-  static get observedAttributes() { return ['src', 'hide-name', 'no-toolbar']; }
+  static get observedAttributes() { return ['src', 'hide-name', 'no-toolbar', 'theme']; }
 
   connectedCallback() {
     if (!this.shadowRoot) {
@@ -1758,6 +1870,7 @@ class OwlViewElement extends ElementBase {
       if (newValue) this.load();
       return;
     }
+    if (name === 'theme') return; // pure CSS, no re-render needed
     // hide-name / no-toolbar: re-render the last document so the change
     // applies live (works for src, manifest-src and setData usage).
     if (this._manifest) {
@@ -2045,4 +2158,4 @@ if (typeof window !== 'undefined' && window.customElements && !customElements.ge
   customElements.define('owl-view', OwlViewElement);
 }
 
-export { OwlViewElement, SUPPORTED_SCHEMA, evalFormula, formatWithPattern, tokenizeFormula };
+export { OwlViewElement, SUPPORTED_SCHEMA, evalFormula, formatWithPattern, tokenizeFormula, partitionPages, resolveStyleRefs };

@@ -57,6 +57,43 @@ not serve auth) — but npm sunsets bypass tokens on 2027-02-28, so prefer the
 workflow. Version the package in lockstep with the IR schema matrix below
 (0.1.x targets schema 1).
 
+## Using with frameworks
+
+The element is a standard custom element, so framework integration is
+attribute- and event-level — no wrappers or adapters needed.
+
+**React 19+** binds custom element attributes natively:
+
+```jsx
+import 'owl-view';
+
+function Preview({ src, onClose }) {
+  return (
+    <owl-view src={src} theme="dark" hide-name=""
+      onowl-slice={(e) => console.log('slice', e.detail.index)}
+      style={{ height: '70vh', display: 'block' }} />
+  );
+}
+```
+
+(React ≤ 18 sets only string attributes through JSX; pass complex config via
+`ref` and `el.setData(doc)`.)
+
+**Vue 3** treats dash-named tags as native elements in SFCs; for in-DOM
+templates register the tag:
+
+```js
+app.config.compilerOptions.isCustomElement = (tag) => tag === 'owl-view';
+```
+
+```vue
+<owl-view :src="irUrl" :theme="appTheme" @owl-loaded="onReady" />
+```
+
+Events arrive as plain DOM `CustomEvent`s (`owl-loaded`, `owl-error`,
+`owl-slice`, `owl-zoom`) — use the framework's native event binding
+(`onowl-*` in JSX, `@owl-*` in Vue templates).
+
 ## Usage
 
 ```html
@@ -68,10 +105,11 @@ Attributes:
 
 | Attribute | Meaning |
 |---|---|
-| `src` | URL of the IR JSON document. Setting or changing it loads and renders. |
+| `src` | URL of the IR JSON document or slice manifest. Setting or changing it loads and renders. |
 | `base` | Base URL for resolving media refs (defaults to the `src` directory). |
 | `hide-name` | Drop the document name from the toolbar (e.g. when the business layer shows its own title). |
 | `no-toolbar` | Render without the toolbar entirely (pure content; tabs/pager still work). |
+| `theme` | `light` (default) / `dark` / `auto` (follow the OS preference). Only swaps the default palette — explicit custom properties still override it, and changing it never re-renders. |
 
 The presentation attributes re-render live when toggled, for both `src` and
 `setData` usage.

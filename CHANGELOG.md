@@ -4,9 +4,15 @@ All notable changes to owl-view are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions align with
 the IR schema matrix in the README (0.1.x targets owl IR schema 1).
 
-## Unreleased
+## 0.1.1
 
 - Fixed: resolve the wire-level styles dictionary — cells carrying `style_ref` (owl's interned repeated formats) rendered without their style and number format since 0.1.0; both manifest-lazy and ordinary documents are affected.
+- Added: conditional aggregates `COUNTIF` / `SUMIF` / `AVERAGEIF` in the formula engine (operator-prefixed criteria like ">15", case-insensitive text equality).
+- Added: `theme` attribute (`light` / `dark` / `auto`) switching the default palette to a dark scheme without touching business-level custom properties.
+- Added: unit test suite (vitest, 38 cases over the formula engine, number formatting, page partitioning and styles-dictionary resolution) plus a `test` GitHub Actions workflow; exports `partitionPages` and `resolveStyleRefs` for custom renderers.
+- Fixed: `ISBLANK` returned `undefined` instead of `false` for non-blank entries lacking the `blank` flag.
+- Docs: framework integration examples (React 19 / Vue 3), `theme` attribute, SECURITY.md.
+
 
 ## 0.1.0 — initial release
 
