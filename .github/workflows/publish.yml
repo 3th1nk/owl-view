@@ -24,6 +24,8 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
+      # trusted publishing needs npm >= 11.5.1; pin the latest CLI explicitly
+      - run: npm install -g npm@latest
 
       - name: tag matches package version
         run: |

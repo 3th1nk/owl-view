@@ -29,7 +29,7 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/3th1nk/owl-view.git"
+    "url": "https://github.com/3th1nk/owl-view.git"
   },
   "devDependencies": {
     "vitest": "^4.1.12"
