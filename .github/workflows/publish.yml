@@ -41,7 +41,16 @@ jobs:
           node -e "import('./src/owl-view.js').then(m => { if (!m.OwlViewElement || !m.renderIR) throw new Error('missing exports'); })"
 
       - name: publish to npm (trusted publishing)
-        run: npm publish
+        # a brand-new package cannot first-publish via OIDC (npm/cli#8544); the
+        # initial version goes out manually, so skip the duplicate publish when
+        # this workflow runs for a version that is already on npm.
+        run: |
+          spec="$(node -p "require('./package.json').name")@$(node -p "require('./package.json').version")"
+          if npm view "$spec" >/dev/null 2>&1; then
+            echo "$spec is already on npm — skipping publish"
+          else
+            npm publish
+          fi
 
       - name: create GitHub release
         env:

@@ -4,6 +4,10 @@ All notable changes to owl-view are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions align with
 the IR schema matrix in the README (0.1.x targets owl IR schema 1).
 
+## 0.1.2
+
+- Changed: the npm package moved to the `@3th1nk` scope — install `@3th1nk/owl-view`; the unscoped `owl-view` name was unpublished because npm's "owl*" namespace is crowded with unrelated packages (carousel clones, Odoo's OWL framework, OWL-ontology tooling). The `<owl-view>` element tag, the GitHub repository and the release flow are unchanged.
+
 ## 0.1.1
 
 - Fixed: resolve the wire-level styles dictionary — cells carrying `style_ref` (owl's interned repeated formats) rendered without their style and number format since 0.1.0; both manifest-lazy and ordinary documents are affected.

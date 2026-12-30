@@ -20,11 +20,11 @@ framework peer deps. Three ways to consume it:
 **npm / pnpm** (published — registry and mirror):
 
 ```sh
-npm install owl-view
+npm install @3th1nk/owl-view
 ```
 
 ```js
-import 'owl-view'; // registers the <owl-view> custom element
+import '@3th1nk/owl-view'; // registers the <owl-view> custom element
 // named exports also available: OwlViewElement, renderIR, evalFormula, ...
 ```
 
@@ -35,7 +35,7 @@ only registers in a browser context.
 **CDN** (jsdelivr/unpkg serve the npm package):
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/npm/owl-view@0.1/src/owl-view.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@3th1nk/owl-view@0.1/src/owl-view.js"></script>
 ```
 
 **Direct download**: copy `src/owl-view.js` (plus `src/owl-view.d.ts` for
@@ -49,7 +49,10 @@ push `v0.x.y` and `.github/workflows/publish.yml` smoke-checks the build,
 publishes via npm **trusted publishing** (OIDC — no tokens, no OTP,
 provenance automatic) and creates the GitHub Release. One-time setup on
 npmjs.com → package Settings → **Trusted Publisher** → GitHub Actions →
-`3th1nk/owl-view` + workflow filename `publish.yml`. Manual fallback: a
+`3th1nk/owl-view` + workflow filename `publish.yml`. The very first publish
+of a brand-new package cannot go through OIDC (npm/cli#8544): publish it
+manually once, then bind the Trusted Publisher — the tag workflow skips
+versions already on npm. Manual fallback: a
 granular bypass-2FA token (`npm config set
 //registry.npmjs.org/:_authToken=<token>` then
 `npm publish --registry=https://registry.npmjs.org`; mirror registries do
@@ -65,7 +68,7 @@ attribute- and event-level — no wrappers or adapters needed.
 **React 19+** binds custom element attributes natively:
 
 ```jsx
-import 'owl-view';
+import '@3th1nk/owl-view';
 
 function Preview({ src, onClose }) {
   return (
@@ -118,7 +121,7 @@ Programmatic use (avoids fetch/CORS — hand the JSON over from your own
 backend call):
 
 ```js
-import { OwlViewElement } from 'owl-view';
+import { OwlViewElement } from '@3th1nk/owl-view';
 document.querySelector('owl-view').setData(irDocument);
 ```
 
