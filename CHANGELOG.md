@@ -6,12 +6,15 @@ the IR schema matrix in the README (0.1.x targets owl IR schema 1).
 
 ## Unreleased
 
+- Added: `owl-archive-manifest` archive browsing — the first screen requests only the manifest; folder-first listing with breadcrumb and up navigation, explicit empty folders, per-entry format/status chips (`encrypted` / `unsupported` / `too_large` / `corrupt` / `error`, plus "No preview" for entries without a source), size and modified metadata; duplicate file names stay separate rows keyed by entry ID.
+- Added: on-demand entry previews reuse the full IR/slice/preview/original pipeline (including mode toggles when both `original` and `preview` exist); entry previews get a toolbar Back button (or a fallback bar with `no-toolbar`), return restores directory, selected row and scroll position, and leaving/switching aborts in-flight requests and ignores late responses. Entry failures show a recoverable error view and `owl-error` carries `detail.entry`; `owl-entry` fires per file activation; `owl-loaded` carries `archive: true`.
+- Added: exported `resolveArchiveManifest` and `buildArchiveTree`; README/SECURITY/theming hooks updated, demo adds an archive manifest card.
 - Added: unified preview modes and source selection — `format` names a raw original file, `mode="auto" | "original" | "content"` picks between original and IR content (availability errors are reported with the available options instead of silently substituting), and the toolbar shows a format-specific mode switch when both sources exist.
 - Added: `owl-preview-manifest` descriptor support (`original` / `ir` URLs resolved relative to the manifest response URL, format inferred from `format` / `mime` / `name`); `ir` may be an IR document or a slice manifest with slices/media resolved from that response URL.
 - Added: native original previews — plain text (including Markdown/HTML/CSV/JSON source, decoded from BOM or charset with GB18030 fallback) as `<pre>`, images via `<img>`, PDF via the browser viewer in an `<iframe>`. HTML originals are never rendered as markup, and source URLs are restricted to `http(s):`/`blob:`.
 - Added: request cancellation and stale-response protection on `src` / `format` / `mode` / `charset` changes, plus per-document caching so switching modes back and forth does not refetch sources (slice manifests keep lazy loading and neighbor prefetch).
 - Added: exported `resolvePreviewPlan`, `resolvePreviewManifest` and `decodeText`; `owl-loaded` now carries `{ src, mode, format }` (and `manifest: true` for slice-manifest modes).
-- Tests: happy-dom element test harness (preview manifest auto selection, HTML source-text safety, raw format entry, unavailable modes, abort/stale responses, slice-manifest regression); 66 tests total.
+- Tests: happy-dom element test harness (preview manifest auto selection, HTML source-text safety, raw format entry, unavailable modes, abort/stale responses, slice-manifest regression, archive listing/status/navigation/back-restore/cancellation); 80 tests total.
 
 ## 0.1.2
 

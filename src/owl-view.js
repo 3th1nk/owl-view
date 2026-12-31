@@ -252,6 +252,48 @@ const CSS = `
 .owl-original-image img { max-width: 100%; height: auto; display: block; }
 .owl-original-area.owl-original-pdf-area { display: flex; overflow: hidden; }
 .owl-original-pdf { flex: 1 1 auto; width: 100%; height: 100%; min-height: 0; border: 0; display: block; background: var(--owl-page-bg, #fff); }
+/* Archive browser: archive bar (back/parent + breadcrumb + count) above a
+   scrollable folder-first listing; entry previews reuse the document chrome
+   and add a toolbar "Back" button. */
+.owl-archive-bar { display: flex; align-items: center; gap: 0.5rem; flex: none; padding: 0 0 0.5rem; min-width: 0; }
+.owl-archive-bar button {
+  font: inherit; line-height: 1; padding: 0.3rem 0.65rem; cursor: pointer;
+  border: 1px solid var(--owl-border-color, #bbb); border-radius: 6px;
+  background: var(--owl-page-bg, transparent); color: inherit;
+}
+.owl-archive-bar button:disabled { opacity: 0.4; cursor: default; }
+.owl-breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 0.15rem; min-width: 0; flex: 1 1 auto; }
+.owl-breadcrumb button {
+  border: none; background: transparent; padding: 0.15rem 0.35rem;
+  color: inherit; text-decoration: underline; text-underline-offset: 2px; opacity: 0.85;
+}
+.owl-breadcrumb button[aria-current="true"] { text-decoration: none; font-weight: 600; opacity: 1; cursor: default; }
+.owl-breadcrumb .owl-breadcrumb-sep { opacity: 0.45; }
+.owl-archive-count { flex: none; font-size: 0.8em; opacity: 0.7; white-space: nowrap; }
+.owl-archive-list {
+  flex: 1 1 auto; min-height: 0; overflow: auto;
+  border: 1px solid var(--owl-page-border, #ddd); border-radius: 6px;
+  background: var(--owl-page-bg, transparent);
+}
+.owl-archive-item { margin: 0; }
+.owl-archive-row {
+  display: flex; align-items: center; gap: 0.55rem; width: 100%;
+  padding: 0.45rem 0.7rem; border: 0; border-bottom: 1px solid var(--owl-page-border, #eee);
+  background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.owl-archive-row:last-child { border-bottom: none; }
+.owl-archive-row:hover { background: var(--owl-header-bg, rgba(128,128,128,0.08)); }
+.owl-archive-row[data-selected="true"] { background: var(--owl-header-bg, rgba(128,128,128,0.14)); font-weight: 600; }
+.owl-archive-row:disabled { opacity: 0.65; cursor: default; }
+.owl-archive-icon { width: 1.1em; height: 1.1em; flex: none; opacity: 0.75; }
+.owl-archive-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.owl-archive-chip {
+  flex: none; font-size: 0.72em; border: 1px solid var(--owl-border-color, #bbb);
+  border-radius: 4px; padding: 0.05rem 0.4rem; opacity: 0.85; white-space: nowrap;
+}
+.owl-archive-meta { flex: none; font-size: 0.78em; opacity: 0.7; white-space: nowrap; }
+.owl-archive-empty { padding: 1rem; opacity: 0.7; }
+.owl-entry-bar { padding-bottom: 0.5rem; }
 `;
 
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2];
@@ -1067,6 +1109,18 @@ function buildToolbar(ir, container, doc, opts = {}) {
   const bar = doc.createElement('div');
   bar.className = 'owl-toolbar';
   bar.setAttribute('part', 'toolbar');
+  if (opts.back) {
+    const back = doc.createElement('button');
+    back.type = 'button';
+    back.className = 'owl-back';
+    back.setAttribute('part', 'back');
+    back.textContent = opts.back.label || 'Back';
+    if (opts.back.title) back.title = opts.back.title;
+    back.addEventListener('click', () => {
+      if (typeof opts.back.onClick === 'function') opts.back.onClick();
+    });
+    bar.appendChild(back);
+  }
   const rawFormat = (opts.format != null && opts.format !== '')
     ? opts.format
     : (ir && typeof ir.format === 'string' ? ir.format : '');
@@ -1170,13 +1224,15 @@ function buildToolbar(ir, container, doc, opts = {}) {
   resetIcon.innerHTML = '<polyline points="1 4 1 10 7 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
   reset.appendChild(resetIcon);
   reset.addEventListener('click', () => apply(1));
-  bar.append(slider, input, reset);
+  if (!opts.noZoom) bar.append(slider, input, reset);
 
-  container.addEventListener('wheel', (e) => {
-    if (!e.ctrlKey) return;
-    e.preventDefault();
-    apply(zoom + (e.deltaY < 0 ? 0.05 : -0.05));
-  }, { passive: false });
+  if (!opts.noZoom) {
+    container.addEventListener('wheel', (e) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      apply(zoom + (e.deltaY < 0 ? 0.05 : -0.05));
+    }, { passive: false });
+  }
 
   if (typeof container.requestFullscreen === 'function') {
     const fsIcon = (expanded) => {
@@ -1220,7 +1276,7 @@ function buildToolbar(ir, container, doc, opts = {}) {
   actionsSlot.name = 'actions';
   actionsSlot.setAttribute('part', 'actions');
   bar.appendChild(actionsSlot);
-  apply(1);
+  if (!opts.noZoom) apply(1);
   container.prepend(bar);
 }
 
@@ -2150,6 +2206,149 @@ export function decodeText(bytes, contentType = '', charsetHint = '') {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Archive manifests (owl-archive-manifest schema 1): a directory listing
+// protocol for archive hosts. The manifest renders locally; clicking a file
+// loads its preview URL on demand through the same IR/slice/preview/original
+// pipelines. Entry IDs are opaque identities (never paths) and preview URLs
+// stay under the host's control.
+// ---------------------------------------------------------------------------
+
+function splitArchivePath(path) {
+  if (typeof path !== 'string') return [];
+  return path.replace(/\\/g, '/').split('/').filter((seg) => seg !== '' && seg !== '.');
+}
+
+function archiveBaseName(path) {
+  const segs = splitArchivePath(path);
+  return segs.length ? segs[segs.length - 1] : '';
+}
+
+function formatArchiveSize(bytes) {
+  if (typeof bytes !== 'number' || !(bytes > 0)) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let value = bytes;
+  let i = 0;
+  while (value >= 1024 && i < units.length - 1) {
+    value /= 1024;
+    i++;
+  }
+  return i === 0 ? `${Math.round(value)} B` : `${value >= 10 ? value.toFixed(0) : value.toFixed(1)} ${units[i]}`;
+}
+
+function archiveEntryStatus(entry) {
+  const raw = typeof entry.status === 'string' ? entry.status.trim() : '';
+  const key = raw.toLowerCase();
+  if (key && key !== 'ok') {
+    const map = {
+      encrypted: 'Encrypted', password: 'Encrypted',
+      unsupported: 'Unsupported',
+      too_large: 'Too large', oversized: 'Too large', size_limit: 'Too large',
+      corrupt: 'Corrupt', damaged: 'Corrupt',
+      error: 'Error', failed: 'Error',
+    };
+    return map[key] || raw;
+  }
+  if (entry.encrypted) return 'Encrypted';
+  if (!entry.isDir && !entry.preview && !entry.original) return 'No preview';
+  return '';
+}
+
+// resolveArchiveManifest normalizes an owl-archive-manifest: entry IDs become
+// opaque strings, entry preview/original URLs resolve relative to the manifest
+// response URL (web/blob schemes only), and sizes/status flags are normalized.
+export function resolveArchiveManifest(manifest, baseUrl) {
+  if (!manifest || typeof manifest !== 'object' || manifest.kind !== 'owl-archive-manifest') return null;
+  const rawEntries = Array.isArray(manifest.entries) ? manifest.entries : [];
+  const entries = [];
+  rawEntries.forEach((raw, i) => {
+    if (!raw || typeof raw !== 'object') return;
+    const path = typeof raw.path === 'string' ? raw.path : '';
+    const isDir = raw.isDir === true || /[\\/]$/.test(path);
+    const mime = typeof raw.mime === 'string' ? raw.mime : '';
+    const format = normalizeFormat(raw.format) || formatFromMime(mime) || formatFromName(path);
+    const size = typeof raw.size === 'number' && raw.size >= 0 ? raw.size : 0;
+    const compressedSize = typeof raw.compressedSize === 'number'
+      ? raw.compressedSize
+      : (typeof raw.compressed_size === 'number' ? raw.compressed_size : 0);
+    const status = typeof raw.status === 'string' ? raw.status : '';
+    entries.push({
+      id: raw.id != null ? String(raw.id) : String(i + 1),
+      path,
+      isDir,
+      size,
+      compressedSize,
+      modified: typeof raw.modified === 'string' ? raw.modified : '',
+      encrypted: raw.encrypted === true || status.toLowerCase() === 'encrypted',
+      format,
+      mime,
+      preview: resolveURL(raw.preview, baseUrl),
+      original: resolveURL(raw.original, baseUrl),
+      status,
+      error: typeof raw.error === 'string' ? raw.error : '',
+    });
+  });
+  return {
+    kind: 'owl-archive-manifest',
+    schema: manifest.schema || 1,
+    name: typeof manifest.name === 'string' && manifest.name ? manifest.name : urlDisplayName(baseUrl),
+    format: normalizeFormat(manifest.format) || 'zip',
+    entries,
+  };
+}
+
+// buildArchiveTree groups entries by path: directories first in the listing,
+// implicit parent folders, explicit empty folders preserved, duplicate file
+// names kept as separate nodes (identity stays with the entry, not the path).
+export function buildArchiveTree(entries = []) {
+  const root = { kind: 'dir', name: '', path: '', explicit: false, entry: null, dirs: [], files: [] };
+  const dirsByPath = new Map([['', root]]);
+  const ensureDir = (segments) => {
+    let node = root;
+    let path = '';
+    for (const seg of segments) {
+      path = path ? `${path}/${seg}` : seg;
+      let child = dirsByPath.get(path);
+      if (!child) {
+        child = { kind: 'dir', name: seg, path, explicit: false, entry: null, dirs: [], files: [] };
+        dirsByPath.set(path, child);
+        node.dirs.push(child);
+      }
+      node = child;
+    }
+    return node;
+  };
+  for (const entry of entries || []) {
+    const segments = splitArchivePath(entry.path);
+    if (!segments.length) continue;
+    if (entry.isDir) {
+      const dir = ensureDir(segments);
+      dir.explicit = true;
+      if (!dir.entry) dir.entry = entry;
+      continue;
+    }
+    const parent = ensureDir(segments.slice(0, -1));
+    parent.files.push({ kind: 'file', name: segments[segments.length - 1], path: segments.join('/'), entry });
+  }
+  return root;
+}
+
+function findArchiveDir(root, path) {
+  let node = root;
+  for (const seg of splitArchivePath(path)) {
+    const next = node.dirs.find((d) => d.name === seg);
+    if (!next) return root;
+    node = next;
+  }
+  return node;
+}
+
+function archiveParentPath(path) {
+  const segs = splitArchivePath(path);
+  segs.pop();
+  return segs.join('/');
+}
+
 // The element base falls back to an inert class outside browsers, so
 // importing the module for SSR is safe: the class is defined (and the named
 // export exists) everywhere, while registration below stays browser-only.
@@ -2169,6 +2368,7 @@ class OwlViewElement extends ElementBase {
 
   attributeChangedCallback(name, oldValue, newValue) {
     if (oldValue === newValue || !this.isConnected) return;
+    if (this._suppressAttrRender) return;
     if (name === 'theme') return; // pure CSS, no re-render needed
     if (name === 'src' || name === 'format') {
       if (this.hasAttribute('src')) this.load();
@@ -2251,9 +2451,82 @@ class OwlViewElement extends ElementBase {
     this._renderAbort = null;
   }
 
-  _reportError(error, detail = {}) {
-    this.showError(error.message);
-    this.dispatchEvent(new CustomEvent('owl-error', { detail: { ...detail, error } }));
+  _reportError(error, detail = {}, view = null) {
+    if (view && view.back) {
+      this._showErrorView(error.message, view);
+    } else {
+      this.showError(error.message);
+    }
+    const out = { ...detail, error };
+    if (view && view.entry && out.entry == null) out.entry = view.entry;
+    this.dispatchEvent(new CustomEvent('owl-error', { detail: out }));
+  }
+
+  _appendBackBar(root, doc, back) {
+    const bar = doc.createElement('div');
+    bar.className = 'owl-archive-bar owl-entry-bar';
+    bar.setAttribute('part', 'archive-bar');
+    const btn = doc.createElement('button');
+    btn.type = 'button';
+    btn.setAttribute('part', 'back');
+    btn.className = 'owl-back';
+    btn.textContent = back.label || 'Back';
+    if (back.title) btn.title = back.title;
+    btn.addEventListener('click', () => {
+      if (typeof back.onClick === 'function') back.onClick();
+    });
+    bar.appendChild(btn);
+    root.prepend(bar);
+    return bar;
+  }
+
+  _ensureBackChrome(root, doc, back) {
+    if (!back || !root || root.querySelector && root.querySelector('[part="back"]')) return;
+    if (this.hasAttribute('no-toolbar')) this._appendBackBar(root, doc, back);
+  }
+
+  _showErrorView(message, view) {
+    const doc = this._resetShadow();
+    const root = this._newRoot(doc, true);
+    if (!this.hasAttribute('no-toolbar')) {
+      buildToolbar({ format: view.format, name: view.name }, root, doc, {
+        hideName: this.hasAttribute('hide-name'),
+        noToolbar: this.hasAttribute('no-toolbar'),
+        noZoom: true,
+        back: view.back,
+      });
+    } else if (view.back) {
+      this._appendBackBar(root, doc, view.back);
+    }
+    const err = doc.createElement('div');
+    err.className = 'owl-error';
+    err.setAttribute('part', 'error');
+    err.textContent = message;
+    root.appendChild(err);
+  }
+
+  _showLoadingView(view) {
+    if (!view.back) {
+      this._showLoading();
+      return;
+    }
+    const doc = this._resetShadow();
+    const root = this._newRoot(doc, true);
+    if (!this.hasAttribute('no-toolbar')) {
+      buildToolbar({ format: view.format, name: view.name }, root, doc, {
+        hideName: this.hasAttribute('hide-name'),
+        noToolbar: this.hasAttribute('no-toolbar'),
+        noZoom: true,
+        back: view.back,
+      });
+    } else {
+      this._appendBackBar(root, doc, view.back);
+    }
+    const loading = doc.createElement('div');
+    loading.className = 'owl-loading';
+    loading.setAttribute('part', 'loading');
+    loading.textContent = 'Loading …';
+    root.appendChild(loading);
   }
 
   _finishLoad(seq, src, root) {
@@ -2264,7 +2537,10 @@ class OwlViewElement extends ElementBase {
       return root;
     }
     const detail = { src, mode: this._currentMode, format: this._currentFormat };
-    if (this._view && (this._view.kind === 'slice' ||
+    if (this._view && this._view.kind === 'archive') {
+      detail.archive = true;
+      delete detail.mode;
+    } else if (this._view && (this._view.kind === 'slice' ||
       (this._currentMode === 'content' && this._view.contentData && this._view.contentData.kind === 'slice'))) {
       detail.manifest = true;
     }
@@ -2328,6 +2604,27 @@ class OwlViewElement extends ElementBase {
             original: '',
             contentUrl: '',
             contentData: { kind: 'slice', manifest: json, url },
+          };
+        } else if (json && typeof json === 'object' && json.kind === 'owl-archive-manifest') {
+          const archive = resolveArchiveManifest(json, url) || {
+            kind: 'owl-archive-manifest', schema: 1,
+            name: urlDisplayName(url) || src, format: 'zip', entries: [],
+          };
+          this._view = {
+            kind: 'archive',
+            src,
+            url,
+            format: archive.format,
+            name: archive.name || urlDisplayName(url) || src,
+            mime: '',
+            original: '',
+            contentUrl: '',
+            contentData: null,
+            archive,
+            tree: buildArchiveTree(archive.entries),
+            dirPath: '',
+            selectedId: null,
+            listScroll: 0,
           };
         } else if (json && typeof json === 'object' && json.kind === 'owl-preview-manifest') {
           const preview = resolvePreviewManifest(json, url);
@@ -2416,6 +2713,11 @@ class OwlViewElement extends ElementBase {
     if (loadCtx.loadSeq != null && loadCtx.loadSeq !== this._loadSeq) return null;
     const ctx = this._beginRender();
     this._viewError = null;
+    if (view.kind === 'archive') {
+      this._currentMode = undefined;
+      this._currentFormat = view.format;
+      return this._renderArchive(view, ctx);
+    }
     const plan = resolvePreviewPlan({
       format: view.format,
       mime: view.mime,
@@ -2428,7 +2730,7 @@ class OwlViewElement extends ElementBase {
       if (!ctx.isCurrent()) return null;
       const error = new Error(plan.error);
       this._viewError = error;
-      this._reportError(error, { src: view.src });
+      this._reportError(error, { src: view.src }, view);
       return null;
     }
     this._currentMode = plan.mode;
@@ -2438,10 +2740,11 @@ class OwlViewElement extends ElementBase {
       modes: plan.modes.map((id) => ({ id, label: plan.labels[id] })),
       onSelect: (id) => this._selectMode(id),
     } : null;
+    const back = view.back || null;
     if (plan.mode === 'original') {
-      return this._renderOriginal(view, plan, modeSwitch, ctx);
+      return this._renderOriginal(view, plan, modeSwitch, back, ctx);
     }
-    return this._renderContent(view, plan, modeSwitch, ctx);
+    return this._renderContent(view, plan, modeSwitch, back, ctx);
   }
 
   _selectMode(mode) {
@@ -2453,10 +2756,10 @@ class OwlViewElement extends ElementBase {
     this.setAttribute('mode', mode); // attributeChangedCallback re-renders
   }
 
-  async _renderContent(view, plan, modeSwitch, ctx) {
+  async _renderContent(view, plan, modeSwitch, back, ctx) {
     let data = view.contentData;
     if (!data) {
-      this._showLoading();
+      this._showLoadingView(view);
       try {
         const res = await fetch(view.contentUrl, { signal: ctx.signal });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -2472,14 +2775,14 @@ class OwlViewElement extends ElementBase {
         if (!ctx.isCurrent() || ctx.signal.aborted) return null;
         const err = new Error(`owl-view: failed to load content for ${view.src}: ${error.message}`);
         this._viewError = err;
-        this._reportError(err, { src: view.src });
+        this._reportError(err, { src: view.src }, view);
         return null;
       }
     }
     if (!ctx.isCurrent()) return null;
     const displayName = view.kind === 'preview' && view.preview && view.preview.name
       ? documentName({ name: view.preview.name })
-      : undefined;
+      : (view.kind === 'entry' ? view.name : undefined);
     const fmtOverride = view.format || undefined;
     if (data.kind === 'slice') {
       const { root, error, aborted } = await this._renderManifest(data.manifest, data.url, {
@@ -2488,6 +2791,8 @@ class OwlViewElement extends ElementBase {
         displayName,
         format: fmtOverride,
         sourceSrc: view.src,
+        back,
+        view,
         base: this.getAttribute('base') || dirURL(data.url),
         cache: view.sliceCache || (view.sliceCache = new Map()),
       });
@@ -2504,18 +2809,20 @@ class OwlViewElement extends ElementBase {
       name: displayName,
       format: fmtOverride,
       modeSwitch,
+      back,
     });
+    this._ensureBackChrome(root, doc, back);
     return root;
   }
 
-  async _renderOriginal(view, plan, modeSwitch, ctx) {
+  async _renderOriginal(view, plan, modeSwitch, back, ctx) {
     const kind = plan.originalKind;
     let text = null;
     if (kind === 'text') {
       if (typeof view.originalText === 'string') {
         text = view.originalText;
       } else {
-        this._showLoading();
+        this._showLoadingView(view);
         try {
           const res = await fetch(view.original, { signal: ctx.signal });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -2527,7 +2834,7 @@ class OwlViewElement extends ElementBase {
           if (!ctx.isCurrent() || ctx.signal.aborted) return null;
           const err = new Error(`owl-view: failed to load original for ${view.src}: ${error.message}`);
           this._viewError = err;
-          this._reportError(err, { src: view.src });
+          this._reportError(err, { src: view.src }, view);
           return null;
         }
       }
@@ -2573,8 +2880,10 @@ class OwlViewElement extends ElementBase {
         hideName: this.hasAttribute('hide-name'),
         noToolbar: this.hasAttribute('no-toolbar'),
         modeSwitch,
+        back,
       });
     }
+    this._ensureBackChrome(root, doc, back);
     return root;
   }
 
@@ -2594,6 +2903,7 @@ class OwlViewElement extends ElementBase {
       name: renderOpts.displayName,
       format: renderOpts.format,
       modeSwitch: renderOpts.modeSwitch,
+      back: renderOpts.back,
     };
     const entries = Array.isArray(manifest.entries) ? manifest.entries : [];
     const isPages = manifest.slices === 'pages';
@@ -2616,12 +2926,14 @@ class OwlViewElement extends ElementBase {
           name: renderOpts.displayName,
           format: renderOpts.format,
           modeSwitch: renderOpts.modeSwitch,
+          back: renderOpts.back,
         });
+        this._ensureBackChrome(root, doc, renderOpts.back);
         return { root, error: null };
       } catch (error) {
         if (!ctx.isCurrent() || ctx.signal.aborted) return { root: null, error: null, aborted: true };
         const err = new Error(`owl-view: failed to load ${srcRef}: ${error.message}`);
-        this._reportError(err, { src: srcRef });
+        this._reportError(err, { src: srcRef }, renderOpts.view || null);
         return { root: null, error: err };
       }
     }
@@ -2710,7 +3022,9 @@ class OwlViewElement extends ElementBase {
           const wrapped = new Error(`owl-view: failed to load slice ${current + 1}: ${error.message}`);
           err.textContent = wrapped.message;
           shell.firstChild.appendChild(err);
-          this.dispatchEvent(new CustomEvent('owl-error', { detail: { src: srcRef, index: current, error: wrapped } }));
+          const detail = { src: srcRef, index: current, error: wrapped };
+          if (renderOpts.view && renderOpts.view.entry) detail.entry = renderOpts.view.entry;
+          this.dispatchEvent(new CustomEvent('owl-error', { detail }));
           return { shell, error: wrapped };
         });
     };
@@ -2768,10 +3082,249 @@ class OwlViewElement extends ElementBase {
     if (!opts.noToolbar) {
       buildToolbar({ format: renderOpts.format || manifest.format, source: manifest.source }, root, doc, opts);
     }
+    this._ensureBackChrome(root, doc, renderOpts.back);
     const first = await activate(0);
     if (first.aborted || !ctx.isCurrent()) return { root: null, error: null, aborted: true };
     if (first.error) return { root, error: first.error };
     return { root, error: null };
+  }
+
+  _archiveNavigate(view, dirPath) {
+    view.dirPath = dirPath;
+    view.listScroll = 0;
+    view.selectedId = null;
+    this._renderView('auto');
+  }
+
+  _archiveBack(archiveView) {
+    this._view = archiveView;
+    if (this.hasAttribute('mode') && this.getAttribute('mode') !== 'auto') {
+      this._suppressAttrRender = true;
+      this.setAttribute('mode', 'auto');
+      this._suppressAttrRender = false;
+    }
+    return this._renderView('auto');
+  }
+
+  _openArchiveEntry(archiveView, entry) {
+    const list = this.shadowRoot && this.shadowRoot.querySelector('.owl-archive-list');
+    if (list) archiveView.listScroll = list.scrollTop;
+    archiveView.selectedId = entry.id;
+    const name = archiveBaseName(entry.path) || entry.id;
+    const format = entry.format || formatFromMime(entry.mime) || formatFromName(entry.path);
+    const entryView = {
+      kind: 'entry',
+      src: archiveView.src,
+      url: entry.preview || entry.original || archiveView.url,
+      name,
+      format,
+      mime: entry.mime || '',
+      original: entry.original || '',
+      contentUrl: entry.preview || '',
+      contentData: null,
+      entry,
+      archive: archiveView,
+      back: {
+        label: 'Back',
+        title: 'Back to archive files',
+        onClick: () => this._archiveBack(archiveView),
+      },
+    };
+    this._view = entryView;
+    this.dispatchEvent(new CustomEvent('owl-entry', { detail: { entry } }));
+    return this._renderView(this.getAttribute('mode') || 'auto');
+  }
+
+  _renderArchive(view, ctx) {
+    if (!ctx.isCurrent()) return null;
+    const doc = this._resetShadow();
+    const root = this._newRoot(doc, true);
+    root.classList.add('owl-archive');
+    const dir = findArchiveDir(view.tree, view.dirPath);
+    view.dirPath = dir.path;
+    if (!this.hasAttribute('no-toolbar')) {
+      buildToolbar({ format: view.format, name: view.name }, root, doc, {
+        hideName: this.hasAttribute('hide-name'),
+        noToolbar: this.hasAttribute('no-toolbar'),
+        noZoom: true,
+      });
+    }
+    const bar = doc.createElement('div');
+    bar.className = 'owl-archive-bar';
+    bar.setAttribute('part', 'archive-bar');
+    if (dir.path) {
+      const up = doc.createElement('button');
+      up.type = 'button';
+      up.setAttribute('part', 'archive-up');
+      up.setAttribute('aria-label', 'parent folder');
+      up.title = 'parent folder';
+      up.textContent = '↑';
+      up.addEventListener('click', () => this._archiveNavigate(view, archiveParentPath(dir.path)));
+      bar.appendChild(up);
+    }
+    const crumbs = doc.createElement('nav');
+    crumbs.className = 'owl-breadcrumb';
+    crumbs.setAttribute('part', 'breadcrumb');
+    crumbs.setAttribute('aria-label', 'archive path');
+    const addCrumb = (label, path, current) => {
+      if (crumbs.childNodes.length) {
+        const sep = doc.createElement('span');
+        sep.className = 'owl-breadcrumb-sep';
+        sep.textContent = '/';
+        crumbs.appendChild(sep);
+      }
+      const btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('part', 'breadcrumb-btn');
+      btn.textContent = label;
+      if (current) {
+        btn.setAttribute('aria-current', 'true');
+        btn.disabled = true;
+      } else {
+        btn.addEventListener('click', () => this._archiveNavigate(view, path));
+      }
+      crumbs.appendChild(btn);
+    };
+    addCrumb(view.name || 'Archive', '', !dir.path);
+    let acc = '';
+    dir.path.split('/').filter(Boolean).forEach((seg, idx, all) => {
+      acc = acc ? `${acc}/${seg}` : seg;
+      addCrumb(seg, acc, idx === all.length - 1);
+    });
+    bar.appendChild(crumbs);
+    const count = doc.createElement('span');
+    count.className = 'owl-archive-count';
+    count.setAttribute('part', 'archive-count');
+    const total = dir.dirs.length + dir.files.length;
+    count.textContent = `${total} item${total === 1 ? '' : 's'}`;
+    bar.appendChild(count);
+    root.appendChild(bar);
+
+    const list = doc.createElement('div');
+    list.className = 'owl-archive-list';
+    list.setAttribute('part', 'archive-list');
+    list.setAttribute('role', 'list');
+    list.tabIndex = 0;
+    const icon = (isDir) => {
+      const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 16 16');
+      svg.setAttribute('width', '14');
+      svg.setAttribute('height', '14');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.setAttribute('class', 'owl-archive-icon');
+      svg.setAttribute('part', 'archive-icon');
+      const path = doc.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', isDir ? 'M1.5 3.5h4l1.5 1.5h7.5v7.5h-13z' : 'M3 1.5h6l4 4v9H3z');
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke', 'currentColor');
+      path.setAttribute('stroke-width', '1.2');
+      path.setAttribute('stroke-linejoin', 'round');
+      svg.appendChild(path);
+      return svg;
+    };
+    const addMeta = (row, entry, includeSize) => {
+      if (includeSize && entry && entry.size > 0) {
+        const size = doc.createElement('span');
+        size.className = 'owl-archive-meta';
+        size.setAttribute('part', 'archive-meta');
+        size.textContent = formatArchiveSize(entry.size);
+        row.appendChild(size);
+      }
+      if (entry && entry.modified) {
+        const modified = doc.createElement('span');
+        modified.className = 'owl-archive-meta';
+        modified.setAttribute('part', 'archive-meta');
+        modified.textContent = entry.modified;
+        row.appendChild(modified);
+      }
+    };
+    const addFileRow = (file) => {
+      const entry = file.entry;
+      const item = doc.createElement('div');
+      item.className = 'owl-archive-item';
+      item.setAttribute('role', 'listitem');
+      const row = doc.createElement('button');
+      row.type = 'button';
+      row.className = 'owl-archive-row owl-archive-file';
+      row.setAttribute('part', 'archive-row');
+      row.dataset.entryId = entry.id;
+      row.dataset.path = file.path;
+      row.appendChild(icon(false));
+      const nameEl = doc.createElement('span');
+      nameEl.className = 'owl-archive-name';
+      nameEl.setAttribute('part', 'archive-name');
+      nameEl.textContent = file.name;
+      nameEl.title = file.name;
+      row.appendChild(nameEl);
+      if (entry.format) {
+        const fmt = doc.createElement('span');
+        fmt.className = 'owl-archive-chip';
+        fmt.setAttribute('part', 'archive-format');
+        fmt.textContent = entry.format.toUpperCase();
+        row.appendChild(fmt);
+      }
+      const status = archiveEntryStatus(entry);
+      if (status) {
+        const chip = doc.createElement('span');
+        chip.className = 'owl-archive-chip';
+        chip.setAttribute('part', 'archive-status');
+        chip.textContent = status;
+        if (entry.error) chip.title = entry.error;
+        row.appendChild(chip);
+      }
+      addMeta(row, entry, true);
+      const clickable = !!(entry.preview || entry.original);
+      if (!clickable) {
+        row.disabled = true;
+        if (entry.error) row.title = entry.error;
+      } else {
+        if (entry.id === view.selectedId) row.dataset.selected = 'true';
+        row.addEventListener('click', () => this._openArchiveEntry(view, entry));
+      }
+      item.appendChild(row);
+      return item;
+    };
+    const addDirRow = (folder) => {
+      const item = doc.createElement('div');
+      item.className = 'owl-archive-item';
+      item.setAttribute('role', 'listitem');
+      const row = doc.createElement('button');
+      row.type = 'button';
+      row.className = 'owl-archive-row owl-archive-dir';
+      row.setAttribute('part', 'archive-row');
+      row.dataset.path = folder.path;
+      row.appendChild(icon(true));
+      const nameEl = doc.createElement('span');
+      nameEl.className = 'owl-archive-name';
+      nameEl.setAttribute('part', 'archive-name');
+      nameEl.textContent = folder.name;
+      nameEl.title = folder.name;
+      row.appendChild(nameEl);
+      addMeta(row, folder.entry, false);
+      row.addEventListener('click', () => this._archiveNavigate(view, folder.path));
+      item.appendChild(row);
+      return item;
+    };
+    for (const folder of dir.dirs) list.appendChild(addDirRow(folder));
+    for (const file of dir.files) list.appendChild(addFileRow(file));
+    if (!dir.dirs.length && !dir.files.length) {
+      const empty = doc.createElement('div');
+      empty.className = 'owl-archive-empty';
+      empty.setAttribute('part', 'archive-empty');
+      empty.textContent = dir.path ? 'Empty folder' : 'Empty archive';
+      list.appendChild(empty);
+    }
+    root.appendChild(list);
+    const savedScroll = view.listScroll || 0;
+    list.scrollTop = savedScroll;
+    if (savedScroll > 0) {
+      const restore = () => {
+        if (ctx.isCurrent()) list.scrollTop = savedScroll;
+      };
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(restore);
+      else setTimeout(restore, 0);
+    }
+    return root;
   }
 
   showError(message) {

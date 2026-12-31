@@ -1,0 +1,67 @@
+{
+  "kind": "owl-archive-manifest",
+  "schema": 1,
+  "name": "项目资料.zip",
+  "format": "zip",
+  "entries": [
+    {
+      "id": "1",
+      "path": "表格/季度经营数据.xlsx",
+      "size": 10100,
+      "compressed_size": 3300,
+      "modified": "2026-12-30 09:15:00",
+      "format": "xlsx",
+      "preview": "sample-xlsx.json"
+    },
+    {
+      "id": "2",
+      "path": "演示/FY2026Q4 季度回顾.pptx",
+      "size": 45900,
+      "compressed_size": 3700,
+      "modified": "2026-12-30 10:20:00",
+      "format": "pptx",
+      "preview": "sample-pptx.json"
+    },
+    {
+      "id": "3",
+      "path": "文档/发布说明.md",
+      "size": 444,
+      "modified": "2026-12-31 18:00:00",
+      "format": "md",
+      "original": "attachments/sample-readme.md",
+      "preview": "sample-readme.json"
+    },
+    {
+      "id": "4",
+      "path": "日志/运行日志.txt",
+      "size": 235,
+      "modified": "2026-12-31 18:05:00",
+      "format": "txt",
+      "original": "attachments/sample-notes.txt"
+    },
+    {
+      "id": "5",
+      "path": "空目录/",
+      "isDir": true,
+      "modified": "2026-12-30 08:00:00"
+    },
+    {
+      "id": "6",
+      "path": "加密/合同扫描件.pdf",
+      "size": 1280000,
+      "modified": "2026-12-29 16:40:00",
+      "format": "pdf",
+      "status": "encrypted",
+      "encrypted": true
+    },
+    {
+      "id": "7",
+      "path": "损坏/坏文件.docx",
+      "size": 2048,
+      "modified": "2026-12-28 12:00:00",
+      "format": "docx",
+      "status": "corrupt",
+      "error": "unexpected end of archive entry"
+    }
+  ]
+}

@@ -129,9 +129,11 @@ document.querySelector('owl-view').setData(irDocument);
 ```
 
 Events: `owl-loaded` carries `{ src, mode, format }` (plus `manifest: true`
-for slice-manifest modes) and `owl-error` carries `{ src, error }` (with
-`index` for a failed slice); slice-manifest mode adds `owl-slice` on every
-tab/pager activation (`{ index, entry }`).
+for slice-manifest modes or `archive: true` for archive manifests) and
+`owl-error` carries `{ src, error }` (with `index` for a failed slice and
+`entry` for an archive entry failure); slice-manifest mode adds `owl-slice` on
+every tab/pager activation (`{ index, entry }`), archive mode adds `owl-entry`
+when a file preview is opened (`{ entry }`).
 
 ## Preview modes and sources
 
@@ -201,6 +203,74 @@ assigned through `textContent`. PDF originals rely on the browser's native
 viewer, so the host must ensure the `original` URL serves the declared
 document type (and not untrusted HTML).
 
+## Archive browsing (owl-archive-manifest)
+
+Point `src` at an `owl-archive-manifest` descriptor and the element renders a
+folder-first archive browser without fetching entry payloads: the first screen
+requests only the manifest. The host owns archive access and generates the
+manifest; entry paths are display labels, IDs are opaque identities, and
+preview URLs stay under host control.
+
+```json
+{
+  "kind": "owl-archive-manifest",
+  "schema": 1,
+  "name": "项目资料.zip",
+  "format": "zip",
+  "entries": [
+    {
+      "id": "1",
+      "path": "合同文件/采购合同.pdf",
+      "size": 1280000,
+      "compressed_size": 512000,
+      "modified": "2026-12-30 09:00:00",
+      "format": "pdf",
+      "original": "entries/1/original",
+      "preview": "entries/1/ir.json"
+    },
+    { "id": "2", "path": "空目录/", "isDir": true },
+    { "id": "3", "path": "加密/合同.pdf", "status": "encrypted" },
+    { "id": "4", "path": "损坏/坏文件.docx", "status": "corrupt", "error": "unexpected end of file" }
+  ]
+}
+```
+
+Entry fields: `id`, `path`, `isDir` (or a trailing `/`), `size`,
+`compressed_size`/`compressedSize`, `modified`, `format`/`mime`, `original`,
+`preview`, `encrypted`, `status` and `error`. `status` values
+`encrypted`/`unsupported`/`too_large`/`corrupt`/`error` render as status chips
+(unknown strings are shown as-is; `encrypted: true` also shows Encrypted).
+Entries without `preview` and `original` are listed but not clickable and get
+a "No preview" chip — one broken entry never blocks browsing the rest.
+
+How it behaves:
+
+- **Listing**: folders render before files (manifest order within each group);
+  implicit parent folders are created from paths, explicit empty folders stay
+  visible, and duplicate file names remain separate rows keyed by entry ID.
+  Each file row shows its name, format chip, status chip and size/modified
+  metadata; `archive-count` reports the current directory's item count.
+- **Navigation**: breadcrumb buttons and an up button move between folders.
+  An empty directory (or archive) shows `Empty folder` / `Empty archive`.
+- **On-demand preview**: clicking a file fetches its `preview` URL (an owl IR
+  document or slice manifest — slices and media resolve from that response
+  URL) or uses `original` when only raw bytes are provided. Entries reuse the
+  full preview-mode pipeline, including format-appropriate auto selection and
+  mode toggles when both `original` and `preview` are present.
+- **Back and state**: entry previews get a toolbar **Back** button (or a
+  fallback bar with `no-toolbar`). Going back restores the directory,
+  selected row and scroll position. Changing `src` starts a new archive.
+- **Cancellation**: leaving a preview or switching files aborts in-flight
+  fetches and ignores late responses, so a slow earlier entry cannot overwrite
+  the current view. Preview failures render an error view with the Back
+  button and dispatch `owl-error` with `detail.entry`.
+
+All entry URLs resolve relative to the manifest response URL and are limited
+to `http(s):`/`blob:`; relative preview media/slice URLs resolve from the
+preview response URL. Archive paths are never mapped to the local filesystem
+by owl-view, and archive HTML is previewed through owl IR (or source text for
+`original`), never executed in the page.
+
 ## Preview chrome
 
 The element ships the read-only preview chrome, so a business layer can
@@ -223,18 +293,24 @@ content embedding, add the `no-toolbar` attribute and build your own chrome.
 
 - **Toolbar**: format badge and document name (from `source`), zoom controls
   (`−`/status/`+`/reset, `Ctrl`+wheel over the content, applied as CSS
-  `zoom`), and a fullscreen toggle when the Fullscreen API is available.
+  `zoom`; omitted in the archive listing where they do not apply), and a
+  fullscreen toggle when the Fullscreen API is available.
 - **Navigation**: slide decks flip one slide per page (`‹ n/N ›` pager);
   workbooks show Excel-style sheet tabs (real worksheet names) and flip one
-  worksheet per page; flow documents render continuously without navigation.
+  worksheet per page; flow documents render continuously without navigation;
+  archives navigate folders with a breadcrumb bar and entry previews add a
+  Back button.
 - **Keyboard**: when the element has focus — `←`/`→`, `PageUp`/`PageDown`,
   `Home`/`End` switch pages or worksheets.
 - A loading notice is shown while the IR is being fetched.
 
 Theming hooks: `part="toolbar"`, `badge`, `doc-name`, `mode`, `mode-btn`,
-`tool`, `actions`, `zoom-slider`, `zoom-input`, `tabs`, `tab`, `page`,
+`back`, `tool`, `actions`, `zoom-slider`, `zoom-input`, `tabs`, `tab`, `page`,
 `pager`, `pager-btn`, `pager-status`, `loading`, `error`, `original`,
-`original-text`, `original-image`, `original-pdf`, plus the content parts
+`original-text`, `original-image`, `original-pdf`, `archive-bar`,
+`archive-up`, `breadcrumb`, `breadcrumb-btn`, `archive-count`, `archive-list`,
+`archive-row`, `archive-name`, `archive-icon`, `archive-format`,
+`archive-status`, `archive-meta`, `archive-empty`, plus the content parts
 below. Paged documents
 render as a fixed-height preview viewport (`height: var(--owl-height,
 70vh)`, overridable): the toolbar and the navigation pin to the top and

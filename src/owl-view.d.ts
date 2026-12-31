@@ -29,6 +29,15 @@
 // -format json-slices output, kind "owl-slice-manifest"), the element fetches
 // the manifest first and pulls each slice payload on activation (events:
 // "owl-slice" per activation, "owl-loaded" when the first view is ready).
+//
+// Archive browsing: src may point at an owl-archive-manifest descriptor. The
+// element renders a folder-first listing with breadcrumb navigation, per-entry
+// metadata and status chips (encrypted/unsupported/too_large/corrupt), and
+// loads each file's preview URL on demand through the same IR/slice/preview/
+// original pipelines (events: "owl-entry" per file activation, "owl-loaded"
+// with detail.archive = true; "owl-error" carries detail.entry for entry
+// failures). Returning from a preview restores the directory, selection and
+// scroll position; stale preview responses are aborted/ignored.
 
 /** A minimal structural view of the owl IR document (unknown fields allowed). */
 export interface OwlIRDocument {
@@ -172,6 +181,80 @@ export interface ResolvedPreviewManifest {
   raw: OwlPreviewManifest;
 }
 
+/** One entry of an owl-archive-manifest descriptor. */
+export interface OwlArchiveEntry {
+  /** Opaque archive-scoped identity (stringified; never used as a filesystem path). */
+  id?: string | number;
+  path: string;
+  isDir?: boolean;
+  size?: number;
+  compressed_size?: number;
+  compressedSize?: number;
+  modified?: string;
+  format?: string;
+  mime?: string;
+  /** Raw original-file URL (resolved relative to the manifest response URL). */
+  original?: string;
+  /** On-demand preview URL returning an IR document or a slice manifest. */
+  preview?: string;
+  encrypted?: boolean;
+  /** "ok" | "encrypted" | "unsupported" | "too_large" | "corrupt" | "error" | ... */
+  status?: string;
+  error?: string;
+  [key: string]: unknown;
+}
+
+/** Directory listing descriptor for archive hosts (kind "owl-archive-manifest"). */
+export interface OwlArchiveManifest {
+  kind: 'owl-archive-manifest';
+  schema?: number;
+  name?: string;
+  format?: string;
+  entries: OwlArchiveEntry[];
+  [key: string]: unknown;
+}
+
+export interface ResolvedArchiveEntry {
+  id: string;
+  path: string;
+  isDir: boolean;
+  size: number;
+  compressedSize: number;
+  modified: string;
+  encrypted: boolean;
+  format: string;
+  mime: string;
+  original: string;
+  preview: string;
+  status: string;
+  error: string;
+}
+
+export interface ResolvedArchiveManifest {
+  kind: 'owl-archive-manifest';
+  schema: number;
+  name: string;
+  format: string;
+  entries: ResolvedArchiveEntry[];
+}
+
+export interface ArchiveDirNode {
+  kind: 'dir';
+  name: string;
+  path: string;
+  explicit: boolean;
+  entry: ResolvedArchiveEntry | null;
+  dirs: ArchiveDirNode[];
+  files: ArchiveFileNode[];
+}
+
+export interface ArchiveFileNode {
+  kind: 'file';
+  name: string;
+  path: string;
+  entry: ResolvedArchiveEntry;
+}
+
 export interface RenderOptions {
   /** Base URL for resolving relative media refs (defaults to location.href). */
   base?: string;
@@ -198,7 +281,7 @@ export declare function renderIR(
 export declare const SUPPORTED_SCHEMA: number;
 
 export declare class OwlViewElement extends HTMLElement {
-  /** Fetches the src attribute's IR document, slice manifest or preview manifest and renders it. */
+  /** Fetches the src attribute's IR document, slice manifest, preview manifest or archive manifest and renders it. */
   load(): Promise<HTMLElement | null>;
   /** Renders an IR document programmatically; returns the content root. */
   setData(ir: OwlIRDocument): HTMLElement;
@@ -214,6 +297,12 @@ export declare function resolvePreviewManifest(manifest: OwlPreviewManifest, bas
 
 /** Decodes raw original bytes (BOM, explicit/Content-Type charset, UTF-8 → GB18030 fallback). */
 export declare function decodeText(bytes: ArrayBuffer | Uint8Array, contentType?: string, charsetHint?: string): string;
+
+/** Normalizes an owl-archive-manifest and resolves entry URLs relative to the manifest response URL. */
+export declare function resolveArchiveManifest(manifest: OwlArchiveManifest, baseUrl?: string): ResolvedArchiveManifest | null;
+
+/** Builds the folder tree (folder-first, implicit parents, explicit empty folders, duplicate file identities preserved). */
+export declare function buildArchiveTree(entries?: ResolvedArchiveEntry[]): ArchiveDirNode;
 
 /**
  * Evaluates a spreadsheet formula source against a cell-value map keyed by
