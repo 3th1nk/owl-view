@@ -504,4 +504,27 @@ describe('owl-view preview content with slice manifests', () => {
     expect(el2.shadowRoot.querySelector('[part="pager-status"]').textContent).toBe('1 / 2');
     expect(el2.shadowRoot.textContent).toContain('section one');
   });
+
+  it('keeps page dimensions on fixed-layout page slices', async () => {
+    route('/pages/manifest.json', () => jsonResponse({
+      kind: 'owl-slice-manifest', schema: 1, format: 'pdf',
+      source: { name: 'doc.pdf' }, slices: 'pages',
+      entries: [
+        { id: 'page-1', label: 'Page 1', file: 'slice-0.json', width: 612, height: 792 },
+        { id: 'page-2', label: 'Page 2', file: 'slice-1.json', width: 595, height: 842 },
+      ],
+    }));
+    route('/pages/slice-0.json', onPath(() => jsonResponse(irDoc('page one', { format: 'pdf', name: 'doc.pdf' }))));
+    route('/pages/slice-1.json', onPath(() => jsonResponse(irDoc('page two', { format: 'pdf', name: 'doc.pdf' }))));
+
+    const el = create();
+    const loaded = eventPromise(el, 'owl-loaded');
+    el.setAttribute('src', '/pages/manifest.json');
+    await loaded;
+    const shells = Array.from(el.shadowRoot.querySelectorAll('.owl-page-flow'));
+    expect(shells).toHaveLength(2);
+    expect(shells[0].style.aspectRatio).toBe('612 / 792');
+    expect(shells[1].style.aspectRatio).toBe('595 / 842');
+    expect(el.shadowRoot.querySelector('[part="pager-status"]').textContent).toBe('1 / 2');
+  });
 });

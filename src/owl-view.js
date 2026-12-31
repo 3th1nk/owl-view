@@ -2951,12 +2951,12 @@ class OwlViewElement extends ElementBase {
     area.className = 'owl-page-area';
     root.appendChild(area);
 
-    // One shell per entry, upfront: slide frames get their aspect ratio
-    // from the manifest's page facts so layout is stable while loading;
-    // unfilled bodies show a loading hint.
+    // One shell per entry, upfront: slide and fixed-layout page frames get
+    // their aspect ratio from the manifest's page facts so layout is stable
+    // while loading; unfilled bodies show a loading hint.
     const shells = entries.map((entry) => {
       const kind = isSheets ? 'sheet' : (isSlides ? 'slide' : 'flow');
-      const dims = isSlides && entry.width > 0 && entry.height > 0
+      const dims = !isSheets && entry.width > 0 && entry.height > 0
         ? { width: entry.width, height: entry.height }
         : null;
       const shell = createPageShell({ kind, label: entry.label || '', dims }, area, doc);

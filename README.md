@@ -225,6 +225,12 @@ assigned through `textContent`. PDF originals rely on the browser's native
 viewer, so the host must ensure the `original` URL serves the declared
 document type (and not untrusted HTML).
 
+Migration note: early 0.1.x drafts named this mode `content`; the canonical
+value is now `ir` (matching the manifest `ir` field). Consequently
+`resolvePreviewPlan` accepts `hasIR` (not `hasContent`) and returns
+`mode`/`modes` values `original`/`ir`, `labels.ir`, and `category` from
+`pdf|image|markdown|html|csv|text|data|ir|unknown`.
+
 ## Archive browsing (owl-archive-manifest)
 
 Point `src` at an `owl-archive-manifest` and the element renders a
