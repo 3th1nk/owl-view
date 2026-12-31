@@ -286,7 +286,7 @@ describe('owl-view archive manifest browsing', () => {
     rowByName(el, 'bad.docx').click();
     const detail = await err;
     expect(detail.entry.id).toBe('bad');
-    expect(detail.error.message).toContain('failed to load content');
+    expect(detail.error.message).toContain('failed to load IR');
     expect(el.shadowRoot.querySelector('.owl-error').textContent).toContain('HTTP 404');
     expect(el.shadowRoot.querySelector('button[part="back"]')).toBeTruthy();
 
@@ -345,7 +345,7 @@ describe('owl-view archive manifest browsing', () => {
       .find((b) => b.textContent === 'Reading');
     reading.click();
     await waitFor(() => el.shadowRoot.querySelector('p')?.textContent === 'PDF READING');
-    expect(el.getAttribute('mode')).toBe('content');
+    expect(el.getAttribute('mode')).toBe('ir');
 
     el.shadowRoot.querySelector('button[part="back"]').click();
     await waitFor(() => rowByName(el, '合同.pdf'));

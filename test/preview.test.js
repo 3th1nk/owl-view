@@ -3,86 +3,86 @@ import { resolvePreviewPlan, resolvePreviewManifest, decodeText } from '../src/o
 
 describe('resolvePreviewPlan: automatic mode selection', () => {
   it('prefers the browser-native original for PDF, images and plain text', () => {
-    const pdf = resolvePreviewPlan({ format: 'pdf', hasOriginal: true, hasContent: true });
+    const pdf = resolvePreviewPlan({ format: 'pdf', hasOriginal: true, hasIR: true });
     expect(pdf).toMatchObject({
       format: 'pdf', originalKind: 'pdf', mode: 'original',
-      modes: ['original', 'content'],
-      labels: { original: 'Original', content: 'Reading' },
+      modes: ['original', 'ir'],
+      labels: { original: 'Original', ir: 'Reading' },
       error: null,
     });
-    expect(resolvePreviewPlan({ format: 'png', hasOriginal: true, hasContent: true })).toMatchObject({
-      mode: 'original', labels: { original: 'Original', content: 'Text' },
+    expect(resolvePreviewPlan({ format: 'png', hasOriginal: true, hasIR: true })).toMatchObject({
+      mode: 'original', labels: { original: 'Original', ir: 'Text' },
     });
-    expect(resolvePreviewPlan({ format: 'txt', hasOriginal: true, hasContent: true })).toMatchObject({
-      mode: 'original', labels: { original: 'Original', content: 'Reading' },
+    expect(resolvePreviewPlan({ format: 'txt', hasOriginal: true, hasIR: true })).toMatchObject({
+      mode: 'original', labels: { original: 'Original', ir: 'Reading' },
     });
   });
 
   it('prefers IR content for Markdown, HTML and CSV when available, falling back to source text', () => {
-    expect(resolvePreviewPlan({ format: 'md', hasOriginal: true, hasContent: true })).toMatchObject({
-      mode: 'content', labels: { original: 'Source', content: 'Preview' },
+    expect(resolvePreviewPlan({ format: 'md', hasOriginal: true, hasIR: true })).toMatchObject({
+      mode: 'ir', labels: { original: 'Source', ir: 'Preview' },
     });
-    expect(resolvePreviewPlan({ format: 'md', hasOriginal: true, hasContent: false })).toMatchObject({
+    expect(resolvePreviewPlan({ format: 'md', hasOriginal: true, hasIR: false })).toMatchObject({
       mode: 'original', error: null,
     });
-    expect(resolvePreviewPlan({ format: 'html', hasOriginal: true, hasContent: true })).toMatchObject({
-      mode: 'content', labels: { original: 'Source', content: 'Content' },
+    expect(resolvePreviewPlan({ format: 'html', hasOriginal: true, hasIR: true })).toMatchObject({
+      mode: 'ir', labels: { original: 'Source', ir: 'Content' },
     });
-    expect(resolvePreviewPlan({ format: 'html', hasOriginal: true, hasContent: false })).toMatchObject({
+    expect(resolvePreviewPlan({ format: 'html', hasOriginal: true, hasIR: false })).toMatchObject({
       mode: 'original', error: null,
     });
-    expect(resolvePreviewPlan({ format: 'csv', hasOriginal: true, hasContent: true })).toMatchObject({
-      mode: 'content', labels: { original: 'Source', content: 'Table' },
+    expect(resolvePreviewPlan({ format: 'csv', hasOriginal: true, hasIR: true })).toMatchObject({
+      mode: 'ir', labels: { original: 'Source', ir: 'Table' },
     });
-    expect(resolvePreviewPlan({ format: 'csv', hasOriginal: true, hasContent: false })).toMatchObject({
+    expect(resolvePreviewPlan({ format: 'csv', hasOriginal: true, hasIR: false })).toMatchObject({
       mode: 'original', error: null,
     });
   });
 
   it('office formats only support content; a raw office source asks for IR', () => {
-    expect(resolvePreviewPlan({ format: 'docx', hasOriginal: true, hasContent: true })).toMatchObject({
-      mode: 'content', modes: ['content'], originalKind: null,
+    expect(resolvePreviewPlan({ format: 'docx', hasOriginal: true, hasIR: true })).toMatchObject({
+      mode: 'ir', modes: ['ir'], originalKind: null,
     });
-    const raw = resolvePreviewPlan({ format: 'docx', hasOriginal: true, hasContent: false });
+    const raw = resolvePreviewPlan({ format: 'docx', hasOriginal: true, hasIR: false });
     expect(raw.mode).toBeNull();
-    expect(raw.error).toContain('requires an owl IR source for DOCX');
+    expect(raw.error).toContain('no IR preview source for DOCX');
   });
 
   it('infers the format from mime or name when format is omitted', () => {
     expect(resolvePreviewPlan({ mime: 'application/pdf', hasOriginal: true }).format).toBe('pdf');
     expect(resolvePreviewPlan({ name: 'Invoice.PNG', hasOriginal: true }).format).toBe('png');
-    expect(resolvePreviewPlan({ name: 'notes.md', hasOriginal: true, hasContent: true }).format).toBe('md');
-    expect(resolvePreviewPlan({ format: 'MD', hasOriginal: true, hasContent: true }).format).toBe('md');
+    expect(resolvePreviewPlan({ name: 'notes.md', hasOriginal: true, hasIR: true }).format).toBe('md');
+    expect(resolvePreviewPlan({ format: 'MD', hasOriginal: true, hasIR: true }).format).toBe('md');
     expect(resolvePreviewPlan({ format: 'text', hasOriginal: true }).format).toBe('txt');
   });
 });
 
 describe('resolvePreviewPlan: explicit modes and errors', () => {
   it('honors explicit original/content requests when the source exists', () => {
-    expect(resolvePreviewPlan({ format: 'pdf', mode: 'content', hasOriginal: true, hasContent: true }).mode).toBe('content');
-    expect(resolvePreviewPlan({ format: 'md', mode: 'original', hasOriginal: true, hasContent: true }).mode).toBe('original');
+    expect(resolvePreviewPlan({ format: 'pdf', mode: 'ir', hasOriginal: true, hasIR: true }).mode).toBe('ir');
+    expect(resolvePreviewPlan({ format: 'md', mode: 'original', hasOriginal: true, hasIR: true }).mode).toBe('original');
   });
 
   it('reports unavailable original previews with available alternatives', () => {
-    const docx = resolvePreviewPlan({ format: 'docx', mode: 'original', hasOriginal: true, hasContent: true });
+    const docx = resolvePreviewPlan({ format: 'docx', mode: 'original', hasOriginal: true, hasIR: true });
     expect(docx.mode).toBeNull();
     expect(docx.error).toContain('original preview is not supported for DOCX');
-    expect(docx.error).toContain('content preview is available');
+    expect(docx.error).toContain('IR preview is available');
 
-    const noSource = resolvePreviewPlan({ format: 'pdf', mode: 'original', hasOriginal: false, hasContent: true });
+    const noSource = resolvePreviewPlan({ format: 'pdf', mode: 'original', hasOriginal: false, hasIR: true });
     expect(noSource.mode).toBeNull();
     expect(noSource.error).toContain('no original source was provided');
-    expect(noSource.error).toContain('content preview is available');
+    expect(noSource.error).toContain('IR preview is available');
   });
 
-  it('reports unavailable content previews instead of substituting the original', () => {
-    const pdf = resolvePreviewPlan({ format: 'pdf', mode: 'content', hasOriginal: true, hasContent: false });
+  it('reports unavailable IR previews instead of substituting the original', () => {
+    const pdf = resolvePreviewPlan({ format: 'pdf', mode: 'ir', hasOriginal: true, hasIR: false });
     expect(pdf.mode).toBeNull();
-    expect(pdf.error).toContain('content preview is unavailable for PDF');
+    expect(pdf.error).toContain('IR preview is unavailable for PDF');
     expect(pdf.error).toContain('no IR source was provided');
     expect(pdf.error).toContain('original preview is available');
 
-    const md = resolvePreviewPlan({ format: 'md', mode: 'content', hasOriginal: true, hasContent: false });
+    const md = resolvePreviewPlan({ format: 'md', mode: 'ir', hasOriginal: true, hasIR: false });
     expect(md.mode).toBeNull();
     expect(md.error).toContain('no IR source was provided');
   });
@@ -91,6 +91,11 @@ describe('resolvePreviewPlan: explicit modes and errors', () => {
     const unknown = resolvePreviewPlan({ format: 'pdf', mode: 'raw', hasOriginal: true });
     expect(unknown.mode).toBeNull();
     expect(unknown.error).toContain('unknown mode "raw"');
+
+    const legacy = resolvePreviewPlan({ format: 'pdf', mode: 'content', hasOriginal: true, hasIR: true });
+    expect(legacy.mode).toBeNull();
+    expect(legacy.error).toContain('unknown mode "content"');
+    expect(legacy.error).toContain('auto, original, or ir');
 
     const none = resolvePreviewPlan({ format: 'pdf' });
     expect(none.mode).toBeNull();

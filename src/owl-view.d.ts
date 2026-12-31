@@ -21,9 +21,9 @@
 // with on-demand entry sources), and owl-slice-manifest (owl core sharded IR);
 // all use kind + schema 1, response-URL-relative source URLs and the
 // original/ir source-field vocabulary. mode="auto" (default) picks
-// the format-appropriate source — original PDF/image/plain text, IR content
+// the format-appropriate source — original PDF/image/plain text, IR
 // for Office/Markdown/HTML (with source-text fallback) — while
-// mode="original" / mode="content" selects explicitly or reports why the
+// mode="original" / mode="ir" selects explicitly or reports why the
 // requested mode is unavailable. Original previews render text as <pre>,
 // images as <img> and PDF via the browser's native viewer in an <iframe>;
 // HTML originals never render as markup.
@@ -150,23 +150,23 @@ export interface OwlPreviewManifest {
   [key: string]: unknown;
 }
 
-export type PreviewMode = 'auto' | 'original' | 'content';
-export type ResolvedPreviewMode = 'original' | 'content';
+export type PreviewMode = 'auto' | 'original' | 'ir';
+export type ResolvedPreviewMode = 'original' | 'ir';
 
 export interface PreviewPlanInput {
   format?: string;
   mime?: string;
   name?: string;
   hasOriginal?: boolean;
-  hasContent?: boolean;
+  hasIR?: boolean;
   mode?: PreviewMode | string;
 }
 
 export interface PreviewPlan {
   format: string;
-  category: 'pdf' | 'image' | 'markdown' | 'html' | 'csv' | 'text' | 'data' | 'content' | 'unknown';
+  category: 'pdf' | 'image' | 'markdown' | 'html' | 'csv' | 'text' | 'data' | 'ir' | 'unknown';
   originalKind: 'pdf' | 'image' | 'text' | null;
-  labels: { original: string; content: string };
+  labels: { original: string; ir: string };
   modes: ResolvedPreviewMode[];
   mode: ResolvedPreviewMode | null;
   error: string | null;

@@ -133,7 +133,7 @@ describe('owl-view preview manifest basics', () => {
 
     modeButton(el, 'Reading').click();
     await waitFor(() => el.shadowRoot.querySelector('p')?.textContent === 'IR content');
-    expect(el.getAttribute('mode')).toBe('content');
+    expect(el.getAttribute('mode')).toBe('ir');
     expect(calls.map((c) => c.path)).toContain('/ir.json');
     expect(modeButton(el, 'Reading').getAttribute('aria-pressed')).toBe('true');
 
@@ -238,12 +238,12 @@ describe('owl-view raw format attribute', () => {
     const docxError = eventPromise(docx, 'owl-error');
     docx.setAttribute('src', '/raw.docx');
     const errDetail = await docxError;
-    expect(errDetail.error.message).toContain('requires an owl IR source for DOCX');
-    expect(docx.shadowRoot.querySelector('.owl-error').textContent).toContain('requires an owl IR source for DOCX');
+    expect(errDetail.error.message).toContain('no IR preview source for DOCX');
+    expect(docx.shadowRoot.querySelector('.owl-error').textContent).toContain('no IR preview source for DOCX');
     expect(calls).toHaveLength(0);
   });
 
-  it('reports an unavailable explicit content mode instead of substituting the original', async () => {
+  it('reports an unavailable explicit IR mode instead of substituting the original', async () => {
     route('/raw.md', onPath(() => textResponse('# Title')));
     const el = create({ format: 'md' });
     const loaded = eventPromise(el, 'owl-loaded');
@@ -252,11 +252,11 @@ describe('owl-view raw format attribute', () => {
     expect(el.shadowRoot.querySelector('pre[part="original-text"]').textContent).toBe('# Title');
 
     const errorEvent = eventPromise(el, 'owl-error');
-    el.setAttribute('mode', 'content');
+    el.setAttribute('mode', 'ir');
     const detail = await errorEvent;
-    expect(detail.error.message).toContain('content preview is unavailable for MD');
+    expect(detail.error.message).toContain('IR preview is unavailable for MD');
     expect(detail.error.message).toContain('no IR source was provided');
-    expect(el.shadowRoot.querySelector('.owl-error').textContent).toContain('content preview is unavailable for MD');
+    expect(el.shadowRoot.querySelector('.owl-error').textContent).toContain('IR preview is unavailable for MD');
   });
 });
 
@@ -271,12 +271,12 @@ describe('owl-view preview manifest failures and cancellation', () => {
     const loaded = eventPromise(el, 'owl-loaded');
     el.setAttribute('src', '/evil.json');
     const detail = await loaded;
-    expect(detail).toMatchObject({ mode: 'content', format: 'pdf' });
+    expect(detail).toMatchObject({ mode: 'ir', format: 'pdf' });
     expect(el.shadowRoot.querySelector('iframe')).toBeNull();
     expect(el.shadowRoot.querySelector('p')?.textContent).toBe('safe content');
   });
 
-  it('reports missing original/content sources and unknown modes', async () => {
+  it('reports missing original/IR sources and unknown modes', async () => {
     route('/missing-orig.json', () => jsonResponse({
       kind: 'owl-preview-manifest', schema: 1, name: 'a.docx', format: 'docx', ir: '/ir.json',
     }));
@@ -290,11 +290,11 @@ describe('owl-view preview manifest failures and cancellation', () => {
     route('/missing-ir.json', () => jsonResponse({
       kind: 'owl-preview-manifest', schema: 1, name: 'a.pdf', format: 'pdf', original: '/doc.pdf',
     }));
-    const el2 = create({ mode: 'content' });
+    const el2 = create({ mode: 'ir' });
     const err2 = eventPromise(el2, 'owl-error');
     el2.setAttribute('src', '/missing-ir.json');
     const detail2 = await err2;
-    expect(detail2.error.message).toContain('content preview is unavailable for PDF');
+    expect(detail2.error.message).toContain('IR preview is unavailable for PDF');
     expect(detail2.error.message).toContain('original preview is available');
 
     route('/bad-mode.json', () => jsonResponse({
@@ -379,7 +379,7 @@ describe('owl-view preview content with slice manifests', () => {
     const loaded = eventPromise(el, 'owl-loaded');
     el.setAttribute('src', '/slices/manifest.json');
     const detail = await loaded;
-    expect(detail).toMatchObject({ mode: 'content', format: 'xlsx', manifest: true });
+    expect(detail).toMatchObject({ mode: 'ir', format: 'xlsx', manifest: true });
     expect(el.shadowRoot.textContent).toContain('direct one');
     expect(el.shadowRoot.querySelector('span[part="doc-name"]').textContent).toBe('book.xlsx');
     expect(calls.map((c) => c.path)).toEqual([
@@ -419,13 +419,13 @@ describe('owl-view preview content with slice manifests', () => {
     route('/book/slice-0.json', onPath(() => jsonResponse(sheetIR('One', 'sheet one'))));
     route('/book/slice-1.json', onPath(() => jsonResponse(sheetIR('Two', 'sheet two'))));
 
-    const el = create({ mode: 'content' });
+    const el = create({ mode: 'ir' });
     const slideEvents = [];
     el.addEventListener('owl-slice', (e) => slideEvents.push(e.detail.index));
     const loaded = eventPromise(el, 'owl-loaded');
     el.setAttribute('src', '/preview-book.json');
     const detail = await loaded;
-    expect(detail).toMatchObject({ mode: 'content', format: 'xlsx', manifest: true });
+    expect(detail).toMatchObject({ mode: 'ir', format: 'xlsx', manifest: true });
     // Only the first slice is rendered, but the neighbor prefetches in the background.
     expect(calls.map((c) => c.path)).toEqual([
       '/preview-book.json', '/book/manifest.json', '/book/slice-0.json', '/book/slice-1.json',
@@ -458,7 +458,7 @@ describe('owl-view preview content with slice manifests', () => {
     const loaded = eventPromise(el, 'owl-loaded');
     el.setAttribute('src', '/book-preview.json');
     const detail = await loaded;
-    expect(detail).toMatchObject({ mode: 'content', manifest: true });
+    expect(detail).toMatchObject({ mode: 'ir', manifest: true });
     expect(el.shadowRoot.textContent).toContain('single');
     expect(calls.map((c) => c.path)).toEqual(['/book-preview.json', '/book/manifest.json', '/book/slice-0.json']);
   });

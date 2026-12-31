@@ -1951,9 +1951,9 @@ function resolveMedia(ref, ctx) {
 // Preview modes and source selection.
 //
 // A document can carry an "original" source (raw bytes rendered natively:
-// plain text, image, PDF) and/or a "content" source (owl IR or a slice
-// manifest rendered by this component). The format picks the automatic mode;
-// an explicitly requested mode is either honored or reported as unavailable,
+// plain text, image, PDF) and/or an "ir" source (owl IR or a slice manifest
+// rendered by this component). The format picks the automatic mode; an
+// explicitly requested mode is either honored or reported as unavailable,
 // never silently replaced. Source selection stays entirely in the browser:
 // raw sources are never parsed by owl, and HTML originals are shown as
 // source text (never as an executable document).
@@ -2027,31 +2027,31 @@ function formatFromName(name) {
 
 function formatProfile(format) {
   if (!format) {
-    return { category: 'unknown', originalKind: null, prefer: 'content', labels: { original: 'Original', content: 'Content' } };
+    return { category: 'unknown', originalKind: null, prefer: 'ir', labels: { original: 'Original', ir: 'Content' } };
   }
   if (format === 'pdf') {
-    return { category: 'pdf', originalKind: 'pdf', prefer: 'original', labels: { original: 'Original', content: 'Reading' } };
+    return { category: 'pdf', originalKind: 'pdf', prefer: 'original', labels: { original: 'Original', ir: 'Reading' } };
   }
   if (IMAGE_FORMATS.has(format)) {
-    return { category: 'image', originalKind: 'image', prefer: 'original', labels: { original: 'Original', content: 'Text' } };
+    return { category: 'image', originalKind: 'image', prefer: 'original', labels: { original: 'Original', ir: 'Text' } };
   }
   if (MARKDOWN_FORMATS.has(format)) {
-    return { category: 'markdown', originalKind: 'text', prefer: 'content', labels: { original: 'Source', content: 'Preview' } };
+    return { category: 'markdown', originalKind: 'text', prefer: 'ir', labels: { original: 'Source', ir: 'Preview' } };
   }
   if (HTML_FORMATS.has(format)) {
-    return { category: 'html', originalKind: 'text', prefer: 'content', labels: { original: 'Source', content: 'Content' } };
+    return { category: 'html', originalKind: 'text', prefer: 'ir', labels: { original: 'Source', ir: 'Content' } };
   }
   if (CSV_FORMATS.has(format)) {
-    return { category: 'csv', originalKind: 'text', prefer: 'content', labels: { original: 'Source', content: 'Table' } };
+    return { category: 'csv', originalKind: 'text', prefer: 'ir', labels: { original: 'Source', ir: 'Table' } };
   }
   if (TEXT_FORMATS.has(format) && format !== 'json' && format !== 'xml' && format !== 'yaml' && format !== 'toml') {
-    return { category: 'text', originalKind: 'text', prefer: 'original', labels: { original: 'Original', content: 'Reading' } };
+    return { category: 'text', originalKind: 'text', prefer: 'original', labels: { original: 'Original', ir: 'Reading' } };
   }
   if (format === 'json' || format === 'xml' || format === 'yaml' || format === 'toml') {
-    return { category: 'data', originalKind: 'text', prefer: 'original', labels: { original: 'Source', content: 'Content' } };
+    return { category: 'data', originalKind: 'text', prefer: 'original', labels: { original: 'Source', ir: 'Content' } };
   }
-  // Office/OFD/EPUB/email/archive and unknown formats need owl IR content.
-  return { category: 'content', originalKind: null, prefer: 'content', labels: { original: 'Original', content: 'Content' } };
+  // Office/OFD/EPUB/email/archive and unknown formats need owl IR.
+  return { category: 'ir', originalKind: null, prefer: 'ir', labels: { original: 'Original', ir: 'Content' } };
 }
 
 // resolvePreviewPlan decides which source mode to render for a format and
@@ -2061,12 +2061,12 @@ export function resolvePreviewPlan(input = {}) {
   const format = normalizeFormat(input.format) || formatFromMime(input.mime) || formatFromName(input.name);
   const profile = formatProfile(format);
   const hasOriginal = !!input.hasOriginal;
-  const hasContent = !!input.hasContent;
+  const hasIR = !!input.hasIR;
   const canOriginal = hasOriginal && profile.originalKind !== null;
-  const canContent = hasContent;
+  const canIR = hasIR;
   const modes = [];
   if (canOriginal) modes.push('original');
-  if (canContent) modes.push('content');
+  if (canIR) modes.push('ir');
   const labels = { ...profile.labels };
   const base = {
     format,
@@ -2077,18 +2077,18 @@ export function resolvePreviewPlan(input = {}) {
     mode: null,
     error: null,
   };
-  if (!['auto', 'original', 'content'].includes(mode)) {
-    base.error = `owl-view: unknown mode "${input.mode}" (expected auto, original, or content)`;
+  if (!['auto', 'original', 'ir'].includes(mode)) {
+    base.error = `owl-view: unknown mode "${input.mode}" (expected auto, original, or ir)`;
     return base;
   }
   const upper = format ? format.toUpperCase() : 'this format';
   let selected = null;
   if (mode === 'auto') {
-    const order = profile.prefer === 'content' ? ['content', 'original'] : ['original', 'content'];
+    const order = profile.prefer === 'ir' ? ['ir', 'original'] : ['original', 'ir'];
     selected = order.find((m) => modes.includes(m)) || null;
     if (!selected) {
       base.error = (hasOriginal && !canOriginal)
-        ? `owl-view: content preview requires an owl IR source for ${upper}; provide an owl-preview-manifest with an "ir" URL or point src at IR JSON`
+        ? `owl-view: no IR preview source for ${upper}; provide an owl-preview-manifest with an "ir" URL or point src at IR JSON`
         : `owl-view: no preview source is available for ${upper}`;
       return base;
     }
@@ -2096,13 +2096,13 @@ export function resolvePreviewPlan(input = {}) {
     selected = mode;
   } else if (mode === 'original') {
     base.error = !hasOriginal
-      ? `owl-view: original preview is unavailable for ${upper}; no original source was provided${canContent ? ' (content preview is available)' : ''}`
-      : `owl-view: original preview is not supported for ${upper}${canContent ? ' (content preview is available)' : ''}`;
+      ? `owl-view: original preview is unavailable for ${upper}; no original source was provided${canIR ? ' (IR preview is available)' : ''}`
+      : `owl-view: original preview is not supported for ${upper}${canIR ? ' (IR preview is available)' : ''}`;
     return base;
   } else {
     base.error = profile.originalKind === null
-      ? `owl-view: content preview requires an owl IR source for ${upper}; provide an owl-preview-manifest with an "ir" URL or point src at IR JSON`
-      : `owl-view: content preview is unavailable for ${upper}; no IR source was provided${canOriginal ? ' (original preview is available)' : ''}`;
+      ? `owl-view: no IR preview source for ${upper}; provide an owl-preview-manifest with an "ir" URL or point src at IR JSON`
+      : `owl-view: IR preview is unavailable for ${upper}; no IR source was provided${canOriginal ? ' (original preview is available)' : ''}`;
     return base;
   }
   base.mode = selected;
@@ -2543,7 +2543,7 @@ class OwlViewElement extends ElementBase {
       detail.archive = true;
       delete detail.mode;
     } else if (this._view && (this._view.kind === 'slice' ||
-      (this._currentMode === 'content' && this._view.contentData && this._view.contentData.kind === 'slice'))) {
+      (this._currentMode === 'ir' && this._view.irData && this._view.irData.kind === 'slice'))) {
       detail.manifest = true;
     }
     this.dispatchEvent(new CustomEvent('owl-loaded', { detail }));
@@ -2577,8 +2577,8 @@ class OwlViewElement extends ElementBase {
         format: formatAttr,
         mime: '',
         original: url,
-        contentUrl: '',
-        contentData: null,
+        irUrl: '',
+        irData: null,
       };
       return this._renderView(this.getAttribute('mode') || 'auto', { loadSeq: seq })
         .then((root) => this._finishLoad(seq, src, root))
@@ -2604,8 +2604,8 @@ class OwlViewElement extends ElementBase {
             name: (json.source && typeof json.source.name === 'string' && json.source.name) || urlDisplayName(url) || src,
             mime: '',
             original: '',
-            contentUrl: '',
-            contentData: { kind: 'slice', manifest: json, url },
+            irUrl: '',
+            irData: { kind: 'slice', manifest: json, url },
           };
         } else if (json && typeof json === 'object' && json.kind === 'owl-archive-manifest') {
           const archive = resolveArchiveManifest(json, url) || {
@@ -2620,8 +2620,8 @@ class OwlViewElement extends ElementBase {
             name: archive.name || urlDisplayName(url) || src,
             mime: '',
             original: '',
-            contentUrl: '',
-            contentData: null,
+            irUrl: '',
+            irData: null,
             archive,
             tree: buildArchiveTree(archive.entries),
             dirPath: '',
@@ -2638,8 +2638,8 @@ class OwlViewElement extends ElementBase {
             name: preview.name || urlDisplayName(preview.original || preview.ir || url) || urlDisplayName(url) || src,
             mime: preview.mime,
             original: preview.original,
-            contentUrl: preview.ir,
-            contentData: null,
+            irUrl: preview.ir,
+            irData: null,
             preview,
           };
         } else {
@@ -2651,8 +2651,8 @@ class OwlViewElement extends ElementBase {
             name: (json && json.source && typeof json.source.name === 'string' && json.source.name) || urlDisplayName(url) || src,
             mime: '',
             original: '',
-            contentUrl: '',
-            contentData: { kind: 'ir', ir: json, url },
+            irUrl: '',
+            irData: { kind: 'ir', ir: json, url },
           };
         }
         return this._renderView(this.getAttribute('mode') || 'auto', { loadSeq: seq })
@@ -2706,9 +2706,9 @@ class OwlViewElement extends ElementBase {
   }
 
   // _renderView resolves the requested mode against the current source pair
-  // and renders either the original (raw text/image/PDF) or the owl IR
-  // content. Missing or explicitly unavailable modes produce a readable error
-  // instead of a silent replacement.
+  // and renders either the original (raw text/image/PDF) or the owl IR.
+  // Missing or explicitly unavailable modes produce a readable error instead
+  // of a silent replacement.
   async _renderView(modeRequest, loadCtx = {}) {
     const view = this._view;
     if (!view) return null;
@@ -2725,7 +2725,7 @@ class OwlViewElement extends ElementBase {
       mime: view.mime,
       name: view.name,
       hasOriginal: !!view.original,
-      hasContent: !!view.contentData || !!view.contentUrl,
+      hasIR: !!view.irData || !!view.irUrl,
       mode: modeRequest || this.getAttribute('mode') || 'auto',
     });
     if (plan.error) {
@@ -2746,7 +2746,7 @@ class OwlViewElement extends ElementBase {
     if (plan.mode === 'original') {
       return this._renderOriginal(view, plan, modeSwitch, back, ctx);
     }
-    return this._renderContent(view, plan, modeSwitch, back, ctx);
+    return this._renderIRView(view, plan, modeSwitch, back, ctx);
   }
 
   _selectMode(mode) {
@@ -2758,24 +2758,24 @@ class OwlViewElement extends ElementBase {
     this.setAttribute('mode', mode); // attributeChangedCallback re-renders
   }
 
-  async _renderContent(view, plan, modeSwitch, back, ctx) {
-    let data = view.contentData;
+  async _renderIRView(view, plan, modeSwitch, back, ctx) {
+    let data = view.irData;
     if (!data) {
       this._showLoadingView(view);
       try {
-        const res = await fetch(view.contentUrl, { signal: ctx.signal });
+        const res = await fetch(view.irUrl, { signal: ctx.signal });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
-        const url = res.url || view.contentUrl;
+        const url = res.url || view.irUrl;
         const next = (json && typeof json === 'object' && json.kind === 'owl-slice-manifest')
           ? { kind: 'slice', manifest: json, url }
           : { kind: 'ir', ir: json, url };
         if (!ctx.isCurrent()) return null;
-        view.contentData = next;
+        view.irData = next;
         data = next;
       } catch (error) {
         if (!ctx.isCurrent() || ctx.signal.aborted) return null;
-        const err = new Error(`owl-view: failed to load content for ${view.src}: ${error.message}`);
+        const err = new Error(`owl-view: failed to load IR for ${view.src}: ${error.message}`);
         this._viewError = err;
         this._reportError(err, { src: view.src }, view);
         return null;
@@ -2890,8 +2890,9 @@ class OwlViewElement extends ElementBase {
   }
 
   // _renderManifest builds the slice-manifest chrome and prefetching cache.
-  // renderOpts is internal (preview content reuses this path with a mode
-  // switch and a per-view slice cache). Resolves { root, error, aborted }.
+  // renderOpts is internal (preview manifests and archive entries reuse this
+  // path with a mode switch and a per-view slice cache). Resolves
+  // { root, error, aborted }.
   async _renderManifest(manifest, src, renderOpts = {}) {
     const ctx = renderOpts.ctx || this._beginRender();
     const srcRef = renderOpts.sourceSrc || src;
@@ -3125,8 +3126,8 @@ class OwlViewElement extends ElementBase {
       format,
       mime: entry.mime || '',
       original: entry.original || '',
-      contentUrl: entry.ir || '',
-      contentData: null,
+      irUrl: entry.ir || '',
+      irData: null,
       entry,
       archive: archiveView,
       back: {
