@@ -1,0 +1,240 @@
+{
+  "ext": {},
+  "format": "markdown",
+  "nodes": [
+    {
+      "children": [
+        1,
+        2,
+        3,
+        4,
+        8,
+        9,
+        10
+      ],
+      "group": {
+        "kind": "root"
+      },
+      "id": 0,
+      "type": "group"
+    },
+    {
+      "id": 1,
+      "layer": "body",
+      "level": 1,
+      "prov": [
+        {
+          "locators": [
+            {
+              "kind": "line",
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "text": "数据平台发布说明",
+      "type": "title"
+    },
+    {
+      "id": 2,
+      "layer": "body",
+      "prov": [
+        {
+          "locators": [
+            {
+              "kind": "line",
+              "value": "3"
+            }
+          ]
+        }
+      ],
+      "text": "本版本完善了 预览模式：原始文件与 owl IR 内容可在同一个组件中切换。",
+      "type": "text"
+    },
+    {
+      "id": 3,
+      "layer": "body",
+      "level": 2,
+      "prov": [
+        {
+          "locators": [
+            {
+              "kind": "line",
+              "value": "5"
+            }
+          ]
+        }
+      ],
+      "text": "变更内容",
+      "type": "section_header"
+    },
+    {
+      "attrs": {
+        "md.ordered": false
+      },
+      "children": [
+        5,
+        6,
+        7
+      ],
+      "group": {
+        "kind": "list"
+      },
+      "id": 4,
+      "layer": "body",
+      "prov": [
+        {
+          "locators": [
+            {
+              "kind": "line",
+              "value": "7"
+            }
+          ]
+        }
+      ],
+      "type": "group"
+    },
+    {
+      "id": 5,
+      "layer": "body",
+      "parent": 4,
+      "prov": [
+        {
+          "locators": [
+            {
+              "kind": "line",
+              "value": "7"
+            }
+          ]
+        }
+      ],
+      "text": "支持 original 与 content 双模式",
+      "type": "list_item"
+    },
+    {
+      "id": 6,
+      "layer": "body",
+      "parent": 4,
+      "prov": [
+        {
+          "locators": [
+            {
+              "kind": "line",
+              "value": "8"
+            }
+          ]
+        }
+      ],
+      "text": "原始文本按编码正常显示",
+      "type": "list_item"
+    },
+    {
+      "id": 7,
+      "layer": "body",
+      "parent": 4,
+      "prov": [
+        {
+          "locators": [
+            {
+              "kind": "line",
+              "value": "9"
+            }
+          ]
+        }
+      ],
+      "text": "PDF 直接交给浏览器原生阅读器",
+      "type": "list_item"
+    },
+    {
+      "id": 8,
+      "layer": "body",
+      "level": 2,
+      "prov": [
+        {
+          "locators": [
+            {
+              "kind": "line",
+              "value": "11"
+            }
+          ]
+        }
+      ],
+      "text": "快速验证",
+      "type": "section_header"
+    },
+    {
+      "id": 9,
+      "layer": "body",
+      "prov": [
+        {
+          "locators": [
+            {
+              "kind": "line",
+              "value": "13"
+            }
+          ]
+        }
+      ],
+      "table": {
+        "cells": [
+          [
+            {
+              "header": true,
+              "text": "场景"
+            },
+            {
+              "header": true,
+              "text": "默认模式"
+            }
+          ],
+          [
+            {
+              "text": "PDF / 图片"
+            },
+            {
+              "text": "原貌"
+            }
+          ],
+          [
+            {
+              "text": "Markdown / Office"
+            },
+            {
+              "text": "内容"
+            }
+          ]
+        ],
+        "cols": 2,
+        "rows": 3
+      },
+      "type": "table"
+    },
+    {
+      "attrs": {
+        "md.lang": "sh"
+      },
+      "id": 10,
+      "layer": "body",
+      "prov": [
+        {
+          "locators": [
+            {
+              "kind": "line",
+              "value": "19"
+            }
+          ]
+        }
+      ],
+      "text": "owl -format json-slices report.pdf -o report-slices\n",
+      "type": "code"
+    }
+  ],
+  "root": 0,
+  "schema": 1,
+  "source": {
+    "mime": "text/markdown",
+    "name": "attachments/sample-readme.md",
+    "sha256": "def2497c3faa8a0243d056ef3c33b622dd5596c218c64647f13a7f1a35838edd",
+    "size": 444
+  }
+}

@@ -163,6 +163,24 @@
     </div>
     <div class="file-actions"><a href="./attachments/sample-ofd.ofd" download onclick="event.stopPropagation()">download</a></div>
   </button>
+
+<button class="file-card" data-src="./sample-readme-preview.json?v=1">
+    <svg class="file-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="4" width="24" height="32" rx="4" fill="#2F5496"/><path d="M14 12h12M14 17h12M14 22h8" stroke="#fff" stroke-width="2" fill="none"/><path d="M14 27h6" stroke="#fff" stroke-width="2" fill="none"/></svg>
+    <div class="file-meta">
+      <div class="file-title">发布说明.md</div>
+      <div class="file-sub">MD · preview manifest with original + IR · Preview/Source toggle</div>
+    </div>
+    <div class="file-actions"><a href="./attachments/sample-readme.md" download onclick="event.stopPropagation()">download</a></div>
+  </button>
+
+<button class="file-card" data-src="./attachments/sample-notes.txt?v=1" data-format="txt">
+    <svg class="file-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="4" width="24" height="32" rx="4" fill="#555"/><path d="M13 12h14M13 17h14M13 22h10M13 27h7" stroke="#fff" stroke-width="2" fill="none"/></svg>
+    <div class="file-meta">
+      <div class="file-title">运行日志.txt</div>
+      <div class="file-sub">TXT · raw original preview via format="txt" · no JSON probing</div>
+    </div>
+    <div class="file-actions"><a href="./attachments/sample-notes.txt" download onclick="event.stopPropagation()">download</a></div>
+  </button>
 </div>
 
 <dialog id="preview">
@@ -177,6 +195,10 @@
   document.querySelectorAll('.file-card').forEach((card) => {
     card.addEventListener('click', () => {
       const src = card.dataset.src;
+      const format = card.dataset.format || '';
+      if (format) view.setAttribute('format', format);
+      else view.removeAttribute('format');
+      if (view.getAttribute('mode') !== 'auto') view.setAttribute('mode', 'auto');
       if (view.getAttribute('src') !== src) {
         view.setAttribute('src', src); // attribute change triggers the fetch+render
       }

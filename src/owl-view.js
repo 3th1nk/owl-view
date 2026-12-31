@@ -230,6 +230,28 @@ const CSS = `
 .owl-grid .owl-formula-error { color: #b00020; font-size: 0.85em; }
 .owl-error { color: #b00020; }
 .owl-schema-warn { opacity: 0.7; font-size: 0.85em; margin-bottom: 0.5em; }
+/* Mode switch: only shown when a document has both an original source and an
+   IR source. Labels are format-specific (Source/Preview, Original/Reading,
+   ...) while the mode attribute/events stay format-agnostic. */
+.owl-mode-switch { display: inline-flex; gap: 2px; }
+.owl-mode-switch button[aria-pressed="true"] {
+  background: var(--owl-header-bg, rgba(128,128,128,0.12));
+  font-weight: 600;
+}
+/* Original preview: text stays plain text (never HTML), images render through
+   <img>, PDF through the browser's built-in viewer in an iframe. */
+.owl-original-area { display: block; }
+.owl-original-body { zoom: var(--owl-zoom, 1); }
+.owl-original-text {
+  margin: 0; padding: 0.75rem 0.9rem; white-space: pre-wrap; overflow-wrap: anywhere;
+  tab-size: 4; font-family: var(--owl-code-font, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 0.92em; line-height: 1.5; background: var(--owl-code-bg, rgba(128,128,128,0.08));
+  border-radius: 6px;
+}
+.owl-original-area.owl-original-image { display: flex; justify-content: center; align-items: flex-start; }
+.owl-original-image img { max-width: 100%; height: auto; display: block; }
+.owl-original-area.owl-original-pdf-area { display: flex; overflow: hidden; }
+.owl-original-pdf { flex: 1 1 auto; width: 100%; height: 100%; min-height: 0; border: 0; display: block; background: var(--owl-page-bg, #fff); }
 `;
 
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2];
@@ -1025,7 +1047,7 @@ export function renderIR(ir, container, opts = {}) {
 // documentName extracts a display name from the IR source (last path
 // segment; percent-decoded for URL-ish names).
 function documentName(ir) {
-  const raw = ir && ir.source && ir.source.name;
+  const raw = ir && (typeof ir.name === 'string' ? ir.name : ir.source && ir.source.name);
   if (typeof raw !== 'string' || raw === '') return '';
   const tail = raw.split(/[\\/]/).pop();
   try {
@@ -1045,7 +1067,10 @@ function buildToolbar(ir, container, doc, opts = {}) {
   const bar = doc.createElement('div');
   bar.className = 'owl-toolbar';
   bar.setAttribute('part', 'toolbar');
-  const format = typeof ir.format === 'string' ? ir.format.toUpperCase() : '';
+  const rawFormat = (opts.format != null && opts.format !== '')
+    ? opts.format
+    : (ir && typeof ir.format === 'string' ? ir.format : '');
+  const format = typeof rawFormat === 'string' ? rawFormat.toUpperCase() : '';
   if (format) {
     const badge = doc.createElement('span');
     badge.className = 'owl-badge';
@@ -1053,7 +1078,7 @@ function buildToolbar(ir, container, doc, opts = {}) {
     badge.textContent = format;
     bar.appendChild(badge);
   }
-  const name = opts.hideName ? '' : documentName(ir);
+  const name = opts.hideName ? '' : (opts.name != null ? String(opts.name) : documentName(ir));
   if (name) {
     const nameEl = doc.createElement('span');
     nameEl.className = 'owl-doc-name';
@@ -1061,6 +1086,25 @@ function buildToolbar(ir, container, doc, opts = {}) {
     nameEl.textContent = name;
     nameEl.title = name;
     bar.appendChild(nameEl);
+  }
+  if (opts.modeSwitch && Array.isArray(opts.modeSwitch.modes) && opts.modeSwitch.modes.length > 1) {
+    const group = doc.createElement('div');
+    group.className = 'owl-mode-switch';
+    group.setAttribute('part', 'mode');
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', 'preview mode');
+    for (const m of opts.modeSwitch.modes) {
+      const btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('part', 'mode-btn');
+      btn.textContent = m.label;
+      btn.setAttribute('aria-pressed', m.id === opts.modeSwitch.current ? 'true' : 'false');
+      btn.addEventListener('click', () => {
+        if (typeof opts.modeSwitch.onSelect === 'function') opts.modeSwitch.onSelect(m.id);
+      });
+      group.appendChild(btn);
+    }
+    bar.appendChild(group);
   }
   const space = doc.createElement('span');
   space.className = 'owl-toolbar-space';
@@ -1847,13 +1891,272 @@ function resolveMedia(ref, ctx) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Preview modes and source selection.
+//
+// A document can carry an "original" source (raw bytes rendered natively:
+// plain text, image, PDF) and/or a "content" source (owl IR or a slice
+// manifest rendered by this component). The format picks the automatic mode;
+// an explicitly requested mode is either honored or reported as unavailable,
+// never silently replaced. Source selection stays entirely in the browser:
+// raw sources are never parsed by owl, and HTML originals are shown as
+// source text (never as an executable document).
+// ---------------------------------------------------------------------------
+
+const IMAGE_FORMATS = new Set(['png', 'jpg', 'gif', 'webp', 'bmp', 'avif', 'svg', 'ico']);
+const TEXT_FORMATS = new Set(['txt', 'log', 'json', 'xml', 'yaml', 'toml', 'ini', 'cfg', 'conf']);
+const MARKDOWN_FORMATS = new Set(['md']);
+const HTML_FORMATS = new Set(['html']);
+const CSV_FORMATS = new Set(['csv', 'tsv']);
+const FORMAT_ALIASES = {
+  text: 'txt', plain: 'txt', markdown: 'md', mdown: 'md', mkd: 'md',
+  htm: 'html', xhtml: 'html', jpeg: 'jpg', jpe: 'jpg', tif: 'tiff', yml: 'yaml',
+};
+
+function normalizeFormat(value) {
+  if (typeof value !== 'string') return '';
+  let s = value.trim().toLowerCase();
+  if (!s) return '';
+  if (s.includes('/')) return formatFromMime(s);
+  s = s.replace(/^\./, '');
+  return FORMAT_ALIASES[s] || s;
+}
+
+function formatFromMime(mime) {
+  if (typeof mime !== 'string') return '';
+  const m = mime.split(';')[0].trim().toLowerCase();
+  if (!m) return '';
+  if (m === 'application/pdf') return 'pdf';
+  if (m === 'application/json' || m.endsWith('+json')) return 'json';
+  if (m === 'application/xml' || m === 'text/xml' || m.endsWith('+xml')) return 'xml';
+  if (m.startsWith('image/')) {
+    const sub = m.slice('image/'.length);
+    if (sub === 'jpeg') return 'jpg';
+    if (sub === 'svg+xml') return 'svg';
+    if (sub === 'x-icon' || sub === 'vnd.microsoft.icon') return 'ico';
+    return sub;
+  }
+  if (m === 'text/plain') return 'txt';
+  if (m === 'text/markdown') return 'md';
+  if (m === 'text/html') return 'html';
+  if (m === 'text/csv') return 'csv';
+  if (m === 'text/tab-separated-values') return 'tsv';
+  if (m === 'text/rtf' || m === 'application/rtf') return 'rtf';
+  if (m === 'message/rfc822') return 'eml';
+  if (m === 'application/vnd.ms-outlook') return 'msg';
+  if (m === 'application/msword') return 'doc';
+  if (m === 'application/vnd.ms-excel') return 'xls';
+  if (m === 'application/vnd.ms-powerpoint') return 'ppt';
+  if (m === 'application/vnd.ms-excel.sheet.binary.macroenabled.12') return 'xlsb';
+  if (m.includes('openxmlformats-officedocument.wordprocessingml')) return 'docx';
+  if (m.includes('openxmlformats-officedocument.spreadsheetml')) return 'xlsx';
+  if (m.includes('openxmlformats-officedocument.presentationml')) return 'pptx';
+  if (m.includes('opendocument.text')) return 'odt';
+  if (m.includes('opendocument.spreadsheet')) return 'ods';
+  if (m.includes('opendocument.presentation')) return 'odp';
+  if (m === 'application/epub+zip') return 'epub';
+  if (m === 'application/ofd') return 'ofd';
+  if (m === 'application/zip' || m === 'application/x-zip-compressed') return 'zip';
+  return '';
+}
+
+function formatFromName(name) {
+  if (typeof name !== 'string') return '';
+  const clean = name.split(/[?#]/)[0];
+  const tail = clean.split(/[\\/]/).pop() || '';
+  const dot = tail.lastIndexOf('.');
+  if (dot <= 0 || dot === tail.length - 1) return '';
+  return normalizeFormat(tail.slice(dot + 1));
+}
+
+function formatProfile(format) {
+  if (!format) {
+    return { category: 'unknown', originalKind: null, prefer: 'content', labels: { original: 'Original', content: 'Content' } };
+  }
+  if (format === 'pdf') {
+    return { category: 'pdf', originalKind: 'pdf', prefer: 'original', labels: { original: 'Original', content: 'Reading' } };
+  }
+  if (IMAGE_FORMATS.has(format)) {
+    return { category: 'image', originalKind: 'image', prefer: 'original', labels: { original: 'Original', content: 'Text' } };
+  }
+  if (MARKDOWN_FORMATS.has(format)) {
+    return { category: 'markdown', originalKind: 'text', prefer: 'content', labels: { original: 'Source', content: 'Preview' } };
+  }
+  if (HTML_FORMATS.has(format)) {
+    return { category: 'html', originalKind: 'text', prefer: 'content', labels: { original: 'Source', content: 'Content' } };
+  }
+  if (CSV_FORMATS.has(format)) {
+    return { category: 'csv', originalKind: 'text', prefer: 'content', labels: { original: 'Source', content: 'Table' } };
+  }
+  if (TEXT_FORMATS.has(format) && format !== 'json' && format !== 'xml' && format !== 'yaml' && format !== 'toml') {
+    return { category: 'text', originalKind: 'text', prefer: 'original', labels: { original: 'Original', content: 'Reading' } };
+  }
+  if (format === 'json' || format === 'xml' || format === 'yaml' || format === 'toml') {
+    return { category: 'data', originalKind: 'text', prefer: 'original', labels: { original: 'Source', content: 'Content' } };
+  }
+  // Office/OFD/EPUB/email/archive and unknown formats need owl IR content.
+  return { category: 'content', originalKind: null, prefer: 'content', labels: { original: 'Original', content: 'Content' } };
+}
+
+// resolvePreviewPlan decides which source mode to render for a format and
+// reports why an explicitly requested mode is unavailable.
+export function resolvePreviewPlan(input = {}) {
+  const mode = String(input.mode || 'auto').toLowerCase();
+  const format = normalizeFormat(input.format) || formatFromMime(input.mime) || formatFromName(input.name);
+  const profile = formatProfile(format);
+  const hasOriginal = !!input.hasOriginal;
+  const hasContent = !!input.hasContent;
+  const canOriginal = hasOriginal && profile.originalKind !== null;
+  const canContent = hasContent;
+  const modes = [];
+  if (canOriginal) modes.push('original');
+  if (canContent) modes.push('content');
+  const labels = { ...profile.labels };
+  const base = {
+    format,
+    category: profile.category,
+    originalKind: profile.originalKind,
+    labels,
+    modes,
+    mode: null,
+    error: null,
+  };
+  if (!['auto', 'original', 'content'].includes(mode)) {
+    base.error = `owl-view: unknown mode "${input.mode}" (expected auto, original, or content)`;
+    return base;
+  }
+  const upper = format ? format.toUpperCase() : 'this format';
+  let selected = null;
+  if (mode === 'auto') {
+    const order = profile.prefer === 'content' ? ['content', 'original'] : ['original', 'content'];
+    selected = order.find((m) => modes.includes(m)) || null;
+    if (!selected) {
+      base.error = (hasOriginal && !canOriginal)
+        ? `owl-view: content preview requires an owl IR source for ${upper}; provide an owl-preview-manifest with an "ir" URL or point src at IR JSON`
+        : `owl-view: no preview source is available for ${upper}`;
+      return base;
+    }
+  } else if (modes.includes(mode)) {
+    selected = mode;
+  } else if (mode === 'original') {
+    base.error = !hasOriginal
+      ? `owl-view: original preview is unavailable for ${upper}; no original source was provided${canContent ? ' (content preview is available)' : ''}`
+      : `owl-view: original preview is not supported for ${upper}${canContent ? ' (content preview is available)' : ''}`;
+    return base;
+  } else {
+    base.error = profile.originalKind === null
+      ? `owl-view: content preview requires an owl IR source for ${upper}; provide an owl-preview-manifest with an "ir" URL or point src at IR JSON`
+      : `owl-view: content preview is unavailable for ${upper}; no IR source was provided${canOriginal ? ' (original preview is available)' : ''}`;
+    return base;
+  }
+  base.mode = selected;
+  return base;
+}
+
+// resolveURL resolves a manifest/source URL against the base and only lets
+// web/blob URLs through: javascript:, data: and other schemes are dropped so
+// a crafted manifest cannot turn an iframe/img/text source into active content.
+function resolveURL(ref, base) {
+  if (typeof ref !== 'string' || ref === '') return '';
+  let resolved;
+  try {
+    resolved = new URL(ref, base).href;
+  } catch {
+    return '';
+  }
+  try {
+    const u = new URL(resolved);
+    if (u.protocol === 'http:' || u.protocol === 'https:' || u.protocol === 'blob:') return resolved;
+  } catch {
+    // fall through
+  }
+  return '';
+}
+
+function dirURL(url) {
+  if (!url) return '';
+  try {
+    return new URL('.', url).href;
+  } catch {
+    return '';
+  }
+}
+
+function urlDisplayName(url) {
+  if (!url) return '';
+  try {
+    const base = typeof location !== 'undefined' ? location.href : undefined;
+    const u = new URL(url, base);
+    const tail = u.pathname.split('/').pop() || '';
+    try {
+      return decodeURIComponent(tail);
+    } catch {
+      return tail;
+    }
+  } catch {
+    return '';
+  }
+}
+
+// resolvePreviewManifest normalizes an owl-preview-manifest descriptor
+// (owl-preview-manifest schema 1): resolves the original/ir URLs relative to
+// the manifest response URL and normalizes the format from format/mime/name.
+export function resolvePreviewManifest(manifest, baseUrl) {
+  if (!manifest || typeof manifest !== 'object' || manifest.kind !== 'owl-preview-manifest') return null;
+  const format = normalizeFormat(manifest.format) || formatFromMime(manifest.mime) ||
+    formatFromName(manifest.name) || formatFromName(manifest.original);
+  return {
+    kind: 'owl-preview-manifest',
+    schema: manifest.schema || 1,
+    name: typeof manifest.name === 'string' ? manifest.name : '',
+    format,
+    mime: typeof manifest.mime === 'string' ? manifest.mime : '',
+    size: typeof manifest.size === 'number' ? manifest.size : 0,
+    original: resolveURL(manifest.original, baseUrl),
+    ir: resolveURL(manifest.ir, baseUrl),
+    raw: manifest,
+  };
+}
+
+// decodeText decodes raw original bytes: BOM first, then an explicit charset
+// hint or the Content-Type charset, then strict UTF-8 with a GB18030 fallback
+// for legacy Chinese text files (browsers and Node both ship these decoders).
+export function decodeText(bytes, contentType = '', charsetHint = '') {
+  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []);
+  let enc = '';
+  if (u8.length >= 3 && u8[0] === 0xEF && u8[1] === 0xBB && u8[2] === 0xBF) enc = 'utf-8';
+  else if (u8.length >= 2 && u8[0] === 0xFF && u8[1] === 0xFE) enc = 'utf-16le';
+  else if (u8.length >= 2 && u8[0] === 0xFE && u8[1] === 0xFF) enc = 'utf-16be';
+  if (!enc && charsetHint) enc = String(charsetHint).trim();
+  if (!enc && contentType) {
+    const m = /charset\s*=\s*["']?([^"';\s]+)/i.exec(String(contentType));
+    if (m) enc = m[1];
+  }
+  if (enc) {
+    try {
+      return new TextDecoder(enc).decode(u8);
+    } catch {
+      // unknown label: fall through to sniffing
+    }
+  }
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(u8);
+  } catch {
+    try {
+      return new TextDecoder('gb18030').decode(u8);
+    } catch {
+      return new TextDecoder('utf-8').decode(u8);
+    }
+  }
+}
+
 // The element base falls back to an inert class outside browsers, so
 // importing the module for SSR is safe: the class is defined (and the named
 // export exists) everywhere, while registration below stays browser-only.
 const ElementBase = typeof HTMLElement !== 'undefined' ? HTMLElement : class {};
 
 class OwlViewElement extends ElementBase {
-  static get observedAttributes() { return ['src', 'hide-name', 'no-toolbar', 'theme']; }
+  static get observedAttributes() { return ['src', 'format', 'mode', 'charset', 'hide-name', 'no-toolbar', 'theme']; }
 
   connectedCallback() {
     if (!this.shadowRoot) {
@@ -1866,14 +2169,24 @@ class OwlViewElement extends ElementBase {
 
   attributeChangedCallback(name, oldValue, newValue) {
     if (oldValue === newValue || !this.isConnected) return;
-    if (name === 'src') {
-      if (newValue) this.load();
+    if (name === 'theme') return; // pure CSS, no re-render needed
+    if (name === 'src' || name === 'format') {
+      if (this.hasAttribute('src')) this.load();
       return;
     }
-    if (name === 'theme') return; // pure CSS, no re-render needed
+    if (name === 'mode') {
+      if (this._view) this._renderView(newValue || 'auto');
+      return;
+    }
+    if (name === 'charset') {
+      if (this._view) this._renderView(this.getAttribute('mode') || 'auto');
+      return;
+    }
     // hide-name / no-toolbar: re-render the last document so the change
     // applies live (works for src, manifest-src and setData usage).
-    if (this._manifest) {
+    if (this._view) {
+      this._renderView(this.getAttribute('mode') || 'auto');
+    } else if (this._manifest) {
       const manifest = this._manifest;
       const src = this.getAttribute('src');
       this._manifest = null;
@@ -1883,43 +2196,172 @@ class OwlViewElement extends ElementBase {
     }
   }
 
-  // load fetches the IR JSON from the src attribute and renders it; the
-  // promise resolves with the content root (docx-preview's renderAsync
-  // contract shape: the stable surface is the function, and it is async).
-  load() {
-    const src = this.getAttribute('src');
-    if (!src) return Promise.resolve(null);
+  _absURL(ref) {
+    const base = typeof location !== 'undefined' ? location.href : undefined;
+    return resolveURL(ref, base);
+  }
+
+  _resetShadow() {
     if (!this.shadowRoot) {
       this.attachShadow({ mode: 'open' });
     }
-    const style = this.shadowRoot.ownerDocument.createElement('style');
+    const doc = this.shadowRoot.ownerDocument;
+    const style = doc.createElement('style');
     style.textContent = CSS;
     this.shadowRoot.innerHTML = '';
     this.shadowRoot.appendChild(style);
-    const loading = this.shadowRoot.ownerDocument.createElement('div');
+    return doc;
+  }
+
+  _newRoot(doc, paged = false) {
+    const root = doc.createElement('div');
+    root.className = paged ? 'owl-doc owl-paged' : 'owl-doc';
+    root.setAttribute('part', 'doc');
+    this.shadowRoot.appendChild(root);
+    return root;
+  }
+
+  _showLoading() {
+    const doc = this._resetShadow();
+    const loading = doc.createElement('div');
     loading.className = 'owl-loading';
     loading.setAttribute('part', 'loading');
     loading.textContent = 'Loading …';
     this.shadowRoot.appendChild(loading);
-    return fetch(src)
+  }
+
+  // _beginRender aborts any in-flight view render (mode switches, source
+  // changes) and returns a token checked before late responses touch the DOM.
+  _beginRender() {
+    if (this._renderAbort) this._renderAbort.abort();
+    const ac = new AbortController();
+    this._renderAbort = ac;
+    const seq = (this._renderSeq = (this._renderSeq || 0) + 1);
+    return {
+      signal: ac.signal,
+      seq,
+      isCurrent: () => this._renderSeq === seq && !ac.signal.aborted,
+    };
+  }
+
+  _abortPending() {
+    if (this._abort) this._abort.abort();
+    if (this._renderAbort) this._renderAbort.abort();
+    this._abort = null;
+    this._renderAbort = null;
+  }
+
+  _reportError(error, detail = {}) {
+    this.showError(error.message);
+    this.dispatchEvent(new CustomEvent('owl-error', { detail: { ...detail, error } }));
+  }
+
+  _finishLoad(seq, src, root) {
+    if (seq !== this._loadSeq) return null;
+    if (!root) return null;
+    if (this._viewError) {
+      this._viewError = null;
+      return root;
+    }
+    const detail = { src, mode: this._currentMode, format: this._currentFormat };
+    if (this._view && (this._view.kind === 'slice' ||
+      (this._currentMode === 'content' && this._view.contentData && this._view.contentData.kind === 'slice'))) {
+      detail.manifest = true;
+    }
+    this.dispatchEvent(new CustomEvent('owl-loaded', { detail }));
+    return root;
+  }
+
+  // load resolves the src attribute into a preview source: JSON is classified
+  // by structure (IR, slice manifest, preview manifest); an explicit format
+  // attribute names a raw original file and is rendered without JSON probing.
+  // The promise resolves with the content root (docx-preview's renderAsync
+  // contract shape: the stable surface is the function, and it is async).
+  load() {
+    const src = this.getAttribute('src');
+    if (!src) return Promise.resolve(null);
+    this._ir = null;
+    this._manifest = null;
+    this._view = null;
+    this._abortPending();
+    const seq = (this._loadSeq = (this._loadSeq || 0) + 1);
+    const ac = new AbortController();
+    this._abort = ac;
+    this._showLoading();
+    const formatAttr = normalizeFormat(this.getAttribute('format'));
+    if (formatAttr) {
+      const url = this._absURL(src);
+      this._view = {
+        kind: 'raw',
+        src,
+        url,
+        name: urlDisplayName(url) || src,
+        format: formatAttr,
+        mime: '',
+        original: url,
+        contentUrl: '',
+        contentData: null,
+      };
+      return this._renderView(this.getAttribute('mode') || 'auto', { loadSeq: seq })
+        .then((root) => this._finishLoad(seq, src, root))
+        .catch((error) => {
+          if (seq !== this._loadSeq || ac.signal.aborted) return null;
+          this._reportError(new Error(`owl-view: failed to load ${src}: ${error.message}`), { src });
+          return null;
+        });
+    }
+    return fetch(src, { signal: ac.signal })
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
+        return res.json().then((json) => ({ json, url: res.url || this._absURL(src) }));
       })
-      .then((json) => {
-        // owl -format json-slices output: a slice manifest drives lazy
-        // loading (one payload per worksheet/slide, fetched on activation).
+      .then(({ json, url }) => {
+        if (seq !== this._loadSeq || ac.signal.aborted) return null;
         if (json && typeof json === 'object' && json.kind === 'owl-slice-manifest') {
-          return this.loadManifest(json, src);
+          this._view = {
+            kind: 'slice',
+            src,
+            url,
+            format: normalizeFormat(json.format) || formatFromName(json.source && json.source.name),
+            name: (json.source && typeof json.source.name === 'string' && json.source.name) || urlDisplayName(url) || src,
+            mime: '',
+            original: '',
+            contentUrl: '',
+            contentData: { kind: 'slice', manifest: json, url },
+          };
+        } else if (json && typeof json === 'object' && json.kind === 'owl-preview-manifest') {
+          const preview = resolvePreviewManifest(json, url);
+          this._view = {
+            kind: 'preview',
+            src,
+            url,
+            format: preview.format,
+            name: preview.name || urlDisplayName(preview.original || preview.ir || url) || urlDisplayName(url) || src,
+            mime: preview.mime,
+            original: preview.original,
+            contentUrl: preview.ir,
+            contentData: null,
+            preview,
+          };
+        } else {
+          this._view = {
+            kind: 'ir',
+            src,
+            url,
+            format: normalizeFormat(json && json.format),
+            name: (json && json.source && typeof json.source.name === 'string' && json.source.name) || urlDisplayName(url) || src,
+            mime: '',
+            original: '',
+            contentUrl: '',
+            contentData: { kind: 'ir', ir: json, url },
+          };
         }
-        this._manifest = null;
-        const root = this.setData(json);
-        this.dispatchEvent(new CustomEvent('owl-loaded', { detail: { src } }));
-        return root;
+        return this._renderView(this.getAttribute('mode') || 'auto', { loadSeq: seq })
+          .then((root) => this._finishLoad(seq, src, root));
       })
       .catch((error) => {
-        this.showError(`owl-view: failed to load ${src}: ${error.message}`);
-        this.dispatchEvent(new CustomEvent('owl-error', { detail: { src, error } }));
+        if (seq !== this._loadSeq || ac.signal.aborted) return null;
+        this._reportError(new Error(`owl-view: failed to load ${src}: ${error.message}`), { src });
         return null;
       });
   }
@@ -1930,19 +2372,12 @@ class OwlViewElement extends ElementBase {
   setData(ir) {
     this._ir = ir;
     this._manifest = null;
-    if (!this.shadowRoot) {
-      this.attachShadow({ mode: 'open' });
-    }
-    const style = this.shadowRoot.ownerDocument.createElement('style');
-    style.textContent = CSS;
-    this.shadowRoot.innerHTML = '';
-    this.shadowRoot.appendChild(style);
-    const root = this.shadowRoot.ownerDocument.createElement('div');
-    root.className = 'owl-doc';
-    root.setAttribute('part', 'doc');
-    this.shadowRoot.appendChild(root);
+    this._view = null;
+    this._abortPending();
+    const doc = this._resetShadow();
+    const root = this._newRoot(doc);
     const base = this.getAttribute('base') ||
-      (this.hasAttribute('src') ? new URL('.', new URL(this.getAttribute('src'), location.href)).href : '');
+      (this.hasAttribute('src') ? dirURL(this._absURL(this.getAttribute('src'))) : '');
     renderIR(ir, root, {
       base,
       hideName: this.hasAttribute('hide-name'),
@@ -1960,23 +2395,205 @@ class OwlViewElement extends ElementBase {
   loadManifest(manifest, src) {
     this._manifest = manifest;
     this._ir = null;
-    if (!this.shadowRoot) {
-      this.attachShadow({ mode: 'open' });
-    }
-    const doc = this.shadowRoot.ownerDocument;
-    const style = doc.createElement('style');
-    style.textContent = CSS;
-    this.shadowRoot.innerHTML = '';
-    this.shadowRoot.appendChild(style);
-    const root = doc.createElement('div');
-    root.className = 'owl-doc';
-    root.setAttribute('part', 'doc');
-    this.shadowRoot.appendChild(root);
+    this._view = null;
+    this._abortPending();
+    const ctx = this._beginRender();
+    return this._renderManifest(manifest, src, { ctx }).then(({ root, error, aborted }) => {
+      if (aborted) return null;
+      if (error) return root || null;
+      this.dispatchEvent(new CustomEvent('owl-loaded', { detail: { src, manifest: true } }));
+      return root;
+    });
+  }
 
-    const opts = {
-      base: new URL('.', new URL(src, location.href)).href,
+  // _renderView resolves the requested mode against the current source pair
+  // and renders either the original (raw text/image/PDF) or the owl IR
+  // content. Missing or explicitly unavailable modes produce a readable error
+  // instead of a silent replacement.
+  async _renderView(modeRequest, loadCtx = {}) {
+    const view = this._view;
+    if (!view) return null;
+    if (loadCtx.loadSeq != null && loadCtx.loadSeq !== this._loadSeq) return null;
+    const ctx = this._beginRender();
+    this._viewError = null;
+    const plan = resolvePreviewPlan({
+      format: view.format,
+      mime: view.mime,
+      name: view.name,
+      hasOriginal: !!view.original,
+      hasContent: !!view.contentData || !!view.contentUrl,
+      mode: modeRequest || this.getAttribute('mode') || 'auto',
+    });
+    if (plan.error) {
+      if (!ctx.isCurrent()) return null;
+      const error = new Error(plan.error);
+      this._viewError = error;
+      this._reportError(error, { src: view.src });
+      return null;
+    }
+    this._currentMode = plan.mode;
+    this._currentFormat = plan.format;
+    const modeSwitch = plan.modes.length > 1 ? {
+      current: plan.mode,
+      modes: plan.modes.map((id) => ({ id, label: plan.labels[id] })),
+      onSelect: (id) => this._selectMode(id),
+    } : null;
+    if (plan.mode === 'original') {
+      return this._renderOriginal(view, plan, modeSwitch, ctx);
+    }
+    return this._renderContent(view, plan, modeSwitch, ctx);
+  }
+
+  _selectMode(mode) {
+    if (this._currentMode === mode) return;
+    if (this.getAttribute('mode') === mode) {
+      this._renderView(mode);
+      return;
+    }
+    this.setAttribute('mode', mode); // attributeChangedCallback re-renders
+  }
+
+  async _renderContent(view, plan, modeSwitch, ctx) {
+    let data = view.contentData;
+    if (!data) {
+      this._showLoading();
+      try {
+        const res = await fetch(view.contentUrl, { signal: ctx.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        const url = res.url || view.contentUrl;
+        const next = (json && typeof json === 'object' && json.kind === 'owl-slice-manifest')
+          ? { kind: 'slice', manifest: json, url }
+          : { kind: 'ir', ir: json, url };
+        if (!ctx.isCurrent()) return null;
+        view.contentData = next;
+        data = next;
+      } catch (error) {
+        if (!ctx.isCurrent() || ctx.signal.aborted) return null;
+        const err = new Error(`owl-view: failed to load content for ${view.src}: ${error.message}`);
+        this._viewError = err;
+        this._reportError(err, { src: view.src });
+        return null;
+      }
+    }
+    if (!ctx.isCurrent()) return null;
+    const displayName = view.kind === 'preview' && view.preview && view.preview.name
+      ? documentName({ name: view.preview.name })
+      : undefined;
+    const fmtOverride = view.format || undefined;
+    if (data.kind === 'slice') {
+      const { root, error, aborted } = await this._renderManifest(data.manifest, data.url, {
+        ctx,
+        modeSwitch,
+        displayName,
+        format: fmtOverride,
+        sourceSrc: view.src,
+        base: this.getAttribute('base') || dirURL(data.url),
+        cache: view.sliceCache || (view.sliceCache = new Map()),
+      });
+      if (aborted || !ctx.isCurrent()) return null;
+      if (error) this._viewError = error;
+      return root;
+    }
+    const doc = this._resetShadow();
+    const root = this._newRoot(doc);
+    renderIR(data.ir, root, {
+      base: this.getAttribute('base') || dirURL(data.url),
       hideName: this.hasAttribute('hide-name'),
       noToolbar: this.hasAttribute('no-toolbar'),
+      name: displayName,
+      format: fmtOverride,
+      modeSwitch,
+    });
+    return root;
+  }
+
+  async _renderOriginal(view, plan, modeSwitch, ctx) {
+    const kind = plan.originalKind;
+    let text = null;
+    if (kind === 'text') {
+      if (typeof view.originalText === 'string') {
+        text = view.originalText;
+      } else {
+        this._showLoading();
+        try {
+          const res = await fetch(view.original, { signal: ctx.signal });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const buf = await res.arrayBuffer();
+          if (!ctx.isCurrent()) return null;
+          text = decodeText(buf, res.headers.get('content-type') || '', this.getAttribute('charset') || '');
+          view.originalText = text;
+        } catch (error) {
+          if (!ctx.isCurrent() || ctx.signal.aborted) return null;
+          const err = new Error(`owl-view: failed to load original for ${view.src}: ${error.message}`);
+          this._viewError = err;
+          this._reportError(err, { src: view.src });
+          return null;
+        }
+      }
+    }
+    if (!ctx.isCurrent()) return null;
+    const doc = this._resetShadow();
+    const root = this._newRoot(doc, true);
+    const area = doc.createElement('div');
+    area.className = 'owl-page-area owl-original-area';
+    area.setAttribute('part', 'original');
+    root.appendChild(area);
+    if (kind === 'pdf') {
+      const frame = doc.createElement('iframe');
+      frame.className = 'owl-original-pdf';
+      frame.setAttribute('part', 'original-pdf');
+      frame.setAttribute('title', view.name || 'PDF');
+      frame.src = view.original;
+      area.classList.add('owl-original-pdf-area');
+      area.appendChild(frame);
+    } else if (kind === 'image') {
+      const body = doc.createElement('div');
+      body.className = 'owl-original-body';
+      const img = doc.createElement('img');
+      img.setAttribute('part', 'original-image');
+      img.alt = view.name || 'original image';
+      img.src = view.original;
+      body.appendChild(img);
+      area.classList.add('owl-original-image');
+      area.appendChild(body);
+    } else {
+      const body = doc.createElement('div');
+      body.className = 'owl-original-body';
+      const pre = doc.createElement('pre');
+      pre.className = 'owl-original-text';
+      pre.setAttribute('part', 'original-text');
+      pre.textContent = text == null ? '' : text;
+      body.appendChild(pre);
+      area.appendChild(body);
+    }
+    if (!this.hasAttribute('no-toolbar')) {
+      buildToolbar({ format: view.format || plan.format, name: view.name }, root, doc, {
+        base: this.getAttribute('base') || dirURL(view.original),
+        hideName: this.hasAttribute('hide-name'),
+        noToolbar: this.hasAttribute('no-toolbar'),
+        modeSwitch,
+      });
+    }
+    return root;
+  }
+
+  // _renderManifest builds the slice-manifest chrome and prefetching cache.
+  // renderOpts is internal (preview content reuses this path with a mode
+  // switch and a per-view slice cache). Resolves { root, error, aborted }.
+  async _renderManifest(manifest, src, renderOpts = {}) {
+    const ctx = renderOpts.ctx || this._beginRender();
+    const srcRef = renderOpts.sourceSrc || src;
+    const doc = this._resetShadow();
+    const root = this._newRoot(doc);
+    const opts = {
+      base: renderOpts.base || this.getAttribute('base') || dirURL(this._absURL(src)) ||
+        (typeof location !== 'undefined' ? dirURL(location.href) : ''),
+      hideName: this.hasAttribute('hide-name'),
+      noToolbar: this.hasAttribute('no-toolbar'),
+      name: renderOpts.displayName,
+      format: renderOpts.format,
+      modeSwitch: renderOpts.modeSwitch,
     };
     const entries = Array.isArray(manifest.entries) ? manifest.entries : [];
     const isPages = manifest.slices === 'pages';
@@ -1985,19 +2602,28 @@ class OwlViewElement extends ElementBase {
     const entryFile = (i) => (entries[i] && entries[i].file) || `slice-${i}.json`;
     if (!sliced) {
       // A single slice is just a document: fetch it and take the ordinary
-      // rendering path (its Source/Format carry the chrome).
-      return fetch(new URL(entryFile(0), opts.base).href)
-        .then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json(); })
-        .then((ir) => {
-          const r = this.setData(ir);
-          this.dispatchEvent(new CustomEvent('owl-loaded', { detail: { src, manifest: true } }));
-          return r;
-        })
-        .catch((error) => {
-          this.showError(`owl-view: failed to load ${src}: ${error.message}`);
-          this.dispatchEvent(new CustomEvent('owl-error', { detail: { src, error } }));
-          return null;
+      // rendering path (its Source/Format carry the chrome unless the caller
+      // overrides them from a preview manifest).
+      try {
+        const res = await fetch(new URL(entryFile(0), opts.base).href, { signal: ctx.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const ir = await res.json();
+        if (!ctx.isCurrent()) return { root: null, error: null, aborted: true };
+        renderIR(ir, root, {
+          base: opts.base,
+          hideName: opts.hideName,
+          noToolbar: opts.noToolbar,
+          name: renderOpts.displayName,
+          format: renderOpts.format,
+          modeSwitch: renderOpts.modeSwitch,
         });
+        return { root, error: null };
+      } catch (error) {
+        if (!ctx.isCurrent() || ctx.signal.aborted) return { root: null, error: null, aborted: true };
+        const err = new Error(`owl-view: failed to load ${srcRef}: ${error.message}`);
+        this._reportError(err, { src: srcRef });
+        return { root: null, error: err };
+      }
     }
 
     root.classList.add('owl-paged');
@@ -2024,12 +2650,16 @@ class OwlViewElement extends ElementBase {
       return shell;
     });
 
-    const cache = new Map();
+    const cache = renderOpts.cache || new Map();
     const fetchSlice = (i) => {
       if (cache.has(i)) return Promise.resolve(cache.get(i));
-      return fetch(new URL(entryFile(i), opts.base).href)
+      return fetch(new URL(entryFile(i), opts.base).href, { signal: ctx.signal })
         .then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json(); })
-        .then((ir) => { cache.set(i, ir); return ir; });
+        .then((ir) => {
+          if (!ctx.isCurrent()) return null;
+          cache.set(i, ir);
+          return ir;
+        });
     };
 
     // Navigation mirrors buildNav: sheet tabs or a ‹ n/N › pager, plus the
@@ -2051,32 +2681,37 @@ class OwlViewElement extends ElementBase {
       }
     };
     const activate = (i) => {
+      if (!ctx.isCurrent()) return Promise.resolve({ shell: null, error: null, aborted: true });
       current = Math.max(0, Math.min(entries.length - 1, i));
       shells.forEach((shell, idx) => { shell.hidden = idx !== current; });
       setStatus();
       this.dispatchEvent(new CustomEvent('owl-slice', { detail: { index: current, entry: entries[current] } }));
       const shell = shells[current];
-      if (shell.dataset.filled) return Promise.resolve(shell);
+      if (shell.dataset.filled) return Promise.resolve({ shell, error: null });
       return fetchSlice(current)
         .then((ir) => {
-          if (shell.dataset.filled) return shell; // superseded while fetching
+          if (!ctx.isCurrent() || !ir) return { shell, error: null, aborted: true };
+          if (shell.dataset.filled) return { shell, error: null }; // superseded while fetching
           resolveStyleRefs(ir);
           const pages = partitionPages(ir);
-          const ctx = { doc: ir, base: opts.base, d: doc };
+          const pageCtx = { doc: ir, base: opts.base, d: doc };
           shell.firstChild.textContent = '';
-          fillPage(ir, pages[0], shell, area, ctx);
+          fillPage(ir, pages[0], shell, area, pageCtx);
           shell.dataset.filled = '1';
           if (current + 1 < entries.length) fetchSlice(current + 1).catch(() => {});
-          return shell;
+          return { shell, error: null };
         })
         .catch((error) => {
+          if (!ctx.isCurrent() || ctx.signal.aborted) return { shell, error: null, aborted: true };
           shell.firstChild.textContent = '';
           const err = doc.createElement('div');
           err.className = 'owl-error';
-          err.textContent = `owl-view: failed to load slice ${current + 1}: ${error.message}`;
+          err.setAttribute('part', 'error');
+          const wrapped = new Error(`owl-view: failed to load slice ${current + 1}: ${error.message}`);
+          err.textContent = wrapped.message;
           shell.firstChild.appendChild(err);
-          this.dispatchEvent(new CustomEvent('owl-error', { detail: { src, index: current, error } }));
-          return shell;
+          this.dispatchEvent(new CustomEvent('owl-error', { detail: { src: srcRef, index: current, error: wrapped } }));
+          return { shell, error: wrapped };
         });
     };
     const goto = (delta) => activate(current + delta);
@@ -2131,12 +2766,12 @@ class OwlViewElement extends ElementBase {
       e.preventDefault();
     });
     if (!opts.noToolbar) {
-      buildToolbar({ format: manifest.format, source: manifest.source }, root, doc, opts);
+      buildToolbar({ format: renderOpts.format || manifest.format, source: manifest.source }, root, doc, opts);
     }
-    return activate(0).then(() => {
-      this.dispatchEvent(new CustomEvent('owl-loaded', { detail: { src, manifest: true } }));
-      return root;
-    });
+    const first = await activate(0);
+    if (first.aborted || !ctx.isCurrent()) return { root: null, error: null, aborted: true };
+    if (first.error) return { root, error: first.error };
+    return { root, error: null };
   }
 
   showError(message) {

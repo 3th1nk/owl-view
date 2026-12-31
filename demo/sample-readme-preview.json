@@ -1,0 +1,9 @@
+{
+  "kind": "owl-preview-manifest",
+  "schema": 1,
+  "name": "发布说明.md",
+  "format": "md",
+  "mime": "text/markdown",
+  "original": "attachments/sample-readme.md",
+  "ir": "sample-readme.json"
+}

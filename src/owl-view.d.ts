@@ -8,12 +8,22 @@
 // tabs, tab) — and worksheets render as spreadsheet grids with
 // column-letter/row-number rulers and formula cells re-evaluated when no
 // cached result exists. Flow documents (no page geometry in the IR) render
-// as one continuous page. A toolbar (parts: toolbar, badge, doc-name, tool,
-// actions, zoom-slider, zoom-input) provides format/file info, zoom and
-// fullscreen; arrow keys and Ctrl+wheel navigate/zoom when the element has
-// focus. Attributes "hide-name" and "no-toolbar" trim the chrome (live), and
-// light-DOM children with slot="actions" are projected to the toolbar's
-// right end (dialog close button, download, ...).
+// as one continuous page. A toolbar (parts: toolbar, badge, doc-name, mode,
+// mode-btn, tool, actions, zoom-slider, zoom-input) provides format/file info,
+// mode switching, zoom and fullscreen; arrow keys and Ctrl+wheel navigate/zoom
+// when the element has focus. Attributes "hide-name" and "no-toolbar" trim the
+// chrome (live), and light-DOM children with slot="actions" are projected to
+// the toolbar's right end (dialog close button, download, ...).
+//
+// Preview modes: src points at an IR document, an owl slice manifest, or an
+// owl-preview-manifest descriptor carrying original and/or ir URLs (or raw
+// file bytes when the format attribute is set). mode="auto" (default) picks
+// the format-appropriate source — original PDF/image/plain text, IR content
+// for Office/Markdown/HTML (with source-text fallback) — while
+// mode="original" / mode="content" selects explicitly or reports why the
+// requested mode is unavailable. Original previews render text as <pre>,
+// images as <img> and PDF via the browser's native viewer in an <iframe>;
+// HTML originals never render as markup.
 //
 // Lazy loading: when src points at an owl slice manifest (owl CLI
 // -format json-slices output, kind "owl-slice-manifest"), the element fetches
@@ -108,14 +118,70 @@ export interface OwlSliceManifest {
   schema: number;
   format?: string;
   source?: { name?: string; [key: string]: unknown };
-  slices: 'none' | 'sheets' | 'slides';
+  slices: 'none' | 'sheets' | 'slides' | 'pages';
   entries: OwlSliceEntry[];
   [key: string]: unknown;
+}
+
+/** Lightweight dual-source preview descriptor (kind "owl-preview-manifest"). */
+export interface OwlPreviewManifest {
+  kind: 'owl-preview-manifest';
+  schema?: number;
+  name?: string;
+  format?: string;
+  mime?: string;
+  size?: number;
+  /** Original-file URL (resolved relative to the manifest response URL). */
+  original?: string;
+  /** IR or slice-manifest URL (resolved relative to the manifest response URL). */
+  ir?: string;
+  [key: string]: unknown;
+}
+
+export type PreviewMode = 'auto' | 'original' | 'content';
+export type ResolvedPreviewMode = 'original' | 'content';
+
+export interface PreviewPlanInput {
+  format?: string;
+  mime?: string;
+  name?: string;
+  hasOriginal?: boolean;
+  hasContent?: boolean;
+  mode?: PreviewMode | string;
+}
+
+export interface PreviewPlan {
+  format: string;
+  category: 'pdf' | 'image' | 'markdown' | 'html' | 'csv' | 'text' | 'data' | 'content' | 'unknown';
+  originalKind: 'pdf' | 'image' | 'text' | null;
+  labels: { original: string; content: string };
+  modes: ResolvedPreviewMode[];
+  mode: ResolvedPreviewMode | null;
+  error: string | null;
+}
+
+export interface ResolvedPreviewManifest {
+  kind: 'owl-preview-manifest';
+  schema: number;
+  name: string;
+  format: string;
+  mime: string;
+  size: number;
+  original: string;
+  ir: string;
+  raw: OwlPreviewManifest;
 }
 
 export interface RenderOptions {
   /** Base URL for resolving relative media refs (defaults to location.href). */
   base?: string;
+  /** Drop the document name from the toolbar. */
+  hideName?: boolean;
+  /** Skip the toolbar entirely. */
+  noToolbar?: boolean;
+  /** Optional format/name overrides (used by preview manifests). */
+  format?: string;
+  name?: string;
 }
 
 /**
@@ -132,13 +198,22 @@ export declare function renderIR(
 export declare const SUPPORTED_SCHEMA: number;
 
 export declare class OwlViewElement extends HTMLElement {
-  /** Fetches the src attribute's IR document or slice manifest and renders it. */
+  /** Fetches the src attribute's IR document, slice manifest or preview manifest and renders it. */
   load(): Promise<HTMLElement | null>;
   /** Renders an IR document programmatically; returns the content root. */
   setData(ir: OwlIRDocument): HTMLElement;
   /** Renders a slice manifest with per-entry lazy loading; returns the content root. */
   loadManifest(manifest: OwlSliceManifest, src: string): Promise<HTMLElement | null>;
 }
+
+/** Resolves the preview mode for a format/source pair or reports why it is unavailable. */
+export declare function resolvePreviewPlan(input?: PreviewPlanInput): PreviewPlan;
+
+/** Normalizes an owl-preview-manifest descriptor and resolves its URLs. */
+export declare function resolvePreviewManifest(manifest: OwlPreviewManifest, baseUrl?: string): ResolvedPreviewManifest | null;
+
+/** Decodes raw original bytes (BOM, explicit/Content-Type charset, UTF-8 → GB18030 fallback). */
+export declare function decodeText(bytes: ArrayBuffer | Uint8Array, contentType?: string, charsetHint?: string): string;
 
 /**
  * Evaluates a spreadsheet formula source against a cell-value map keyed by

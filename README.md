@@ -108,7 +108,10 @@ Attributes:
 
 | Attribute | Meaning |
 |---|---|
-| `src` | URL of the IR JSON document or slice manifest. Setting or changing it loads and renders. |
+| `src` | URL of the IR JSON document, slice manifest or preview manifest. Setting or changing it loads and renders. |
+| `format` | Names the raw original file at `src` (e.g. `pdf`, `txt`, `md`, `html`, `png`, `json`). Without it, `src` is loaded as JSON and classified by structure (IR, slice manifest, preview manifest). |
+| `mode` | `auto` (default) / `original` / `content`. Chooses between the original file and the owl IR content; an unavailable explicit mode shows an error instead of substituting another source. |
+| `charset` | Optional encoding override for raw text-like originals (defaults to BOM, then the response `Content-Type` charset, then UTF-8 with GB18030 fallback). |
 | `base` | Base URL for resolving media refs (defaults to the `src` directory). |
 | `hide-name` | Drop the document name from the toolbar (e.g. when the business layer shows its own title). |
 | `no-toolbar` | Render without the toolbar entirely (pure content; tabs/pager still work). |
@@ -125,9 +128,78 @@ import { OwlViewElement } from '@3th1nk/owl-view';
 document.querySelector('owl-view').setData(irDocument);
 ```
 
-Events: `owl-loaded` and `owl-error` carry `{ src }` / `{ src, error }`;
-slice-manifest mode adds `owl-slice` on every tab/pager activation
-(`{ index, entry }`).
+Events: `owl-loaded` carries `{ src, mode, format }` (plus `manifest: true`
+for slice-manifest modes) and `owl-error` carries `{ src, error }` (with
+`index` for a failed slice); slice-manifest mode adds `owl-slice` on every
+tab/pager activation (`{ index, entry }`).
+
+## Preview modes and sources
+
+A document can have an **original** source (raw bytes rendered natively) and
+a **content** source (owl IR or a slice manifest). `mode="auto"` picks the
+format-appropriate one; the toolbar shows a format-specific switch when both
+are present. Explicit `mode="original"` / `mode="content"` is honored or
+reported with the available options — owl-view never silently falls back to
+a different mode than the one requested.
+
+| Format | `auto` default | Toggle labels | Original rendering |
+|---|---|---|---|
+| PDF | original | Original / Reading | browser native viewer in an `<iframe>` |
+| Images (PNG/JPEG/GIF/WebP/BMP/AVIF/SVG/ICO) | original | Original / Text | `<img>` |
+| TXT / plain text | original | Original / Reading | `<pre>` with decoding (BOM, charset, UTF-8 → GB18030) |
+| Markdown | content, else source text | Source / Preview | `<pre>` source text |
+| HTML | content, else source text | Source / Content | `<pre>` source text (never rendered markup) |
+| CSV / TSV | content, else source text | Source / Table | `<pre>` source text |
+| JSON / XML / YAML / TOML | source text | Source / Content | `<pre>` source text |
+| Office / OFD / EPUB / RTF / EML / MSG | content | — | not supported |
+
+Three input shapes:
+
+```html
+<!-- existing IR / slice manifest: unchanged, always content -->
+<owl-view src="/documents/123/ir.json"></owl-view>
+<owl-view src="/documents/124/manifest.json"></owl-view>
+
+<!-- raw original file, no JSON probing; no extension needed -->
+<owl-view src="/documents/125/original" format="txt"></owl-view>
+<owl-view src="/documents/126/original" format="pdf" mode="original"></owl-view>
+
+<!-- dual-source preview descriptor, switching on demand -->
+<owl-view src="/documents/123/preview.json"></owl-view>
+<owl-view src="/documents/123/preview.json" mode="content"></owl-view>
+```
+
+A minimal preview descriptor (`kind: "owl-preview-manifest"`) — the host
+decides which URLs to expose and validates permissions:
+
+```json
+{
+  "kind": "owl-preview-manifest",
+  "schema": 1,
+  "name": "采购合同.pdf",
+  "format": "pdf",
+  "mime": "application/pdf",
+  "size": 1837200,
+  "original": "/files/123/original",
+  "ir": "/files/123/ir.json"
+}
+```
+
+`original` and `ir` resolve relative to the manifest response URL; `ir` may
+point at an owl IR document or a slice manifest (relative slice/media URLs
+then resolve from that response URL). Only the source needed for the active
+mode is requested: opening a PDF original fetches the descriptor only —
+neither the PDF bytes nor the IR are requested until `original` is rendered
+natively or the user switches to `content`. Fetches are aborted when the
+mode or `src` changes, and late responses are ignored. Loaded sources are
+cached per document so switching back does not refetch. `src`/`format`
+changes and mode switches reset the view to the selected source.
+
+Original previews never execute document scripts: HTML originals are shown as
+source text, source URLs are restricted to `http(s):`/`blob:`, and text is
+assigned through `textContent`. PDF originals rely on the browser's native
+viewer, so the host must ensure the `original` URL serves the declared
+document type (and not untrusted HTML).
 
 ## Preview chrome
 
@@ -159,9 +231,11 @@ content embedding, add the `no-toolbar` attribute and build your own chrome.
   `Home`/`End` switch pages or worksheets.
 - A loading notice is shown while the IR is being fetched.
 
-Theming hooks: `part="toolbar"`, `badge`, `doc-name`, `tool`, `actions`,
-`zoom-slider`, `zoom-input`, `tabs`, `tab`, `page`, `pager`, `pager-btn`,
-`pager-status`, `loading`, plus the content parts below. Paged documents
+Theming hooks: `part="toolbar"`, `badge`, `doc-name`, `mode`, `mode-btn`,
+`tool`, `actions`, `zoom-slider`, `zoom-input`, `tabs`, `tab`, `page`,
+`pager`, `pager-btn`, `pager-status`, `loading`, `error`, `original`,
+`original-text`, `original-image`, `original-pdf`, plus the content parts
+below. Paged documents
 render as a fixed-height preview viewport (`height: var(--owl-height,
 70vh)`, overridable): the toolbar and the navigation pin to the top and
 bottom edges while the pages scroll inside, so the sheet tabs and pager
@@ -254,6 +328,12 @@ boundary by document kind:
 - **Flow documents** (DOCX/ODT/HTML/Markdown/…) carry no page geometry in the
   IR, so they render as one continuous page. Faithful pagination is not
   possible from the data and is not faked.
+- **Original previews** bypass the IR entirely: plain text (including
+  Markdown/HTML/CSV source) renders in a wrapping `<pre>` with the zoom
+  controls applied, images render at natural aspect ratio in `<img>`, and
+  PDFs load in the browser's built-in viewer inside the preview viewport.
+  The original is not parsed by owl, so OCR/IR features (search, tables,
+  reading order) require switching to the content mode.
 
 Content model:
 
@@ -283,3 +363,12 @@ validated against the IR contract (`#RGB`/`#RRGGBB`/`#RRGGBBAA`) before
 reaching inline styles. Theming happens through CSS custom properties
 (`--owl-*`) and `::part()` selectors; the content root exposes `part="doc"`,
 blocks expose their element part names.
+
+Original previews add the same defense in depth: manifest/source URLs are
+restricted to `http(s):`/`blob:` (a `javascript:` or `data:` URL in a
+manifest is dropped), HTML/Markdown/CSV originals are always displayed as
+plain text via `textContent`, and images use `<img>` (SVG scripts do not run
+in image context). PDF originals use a plain `<iframe>` with the browser's
+native viewer — this is a trust boundary: the host must serve the declared
+document type at the `original` URL (validate response `Content-Type` and
+access control) rather than untrusted HTML.

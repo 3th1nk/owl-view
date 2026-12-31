@@ -1,0 +1,6 @@
+2026-12-31 10:00:01 INFO  Starting server
+2026-12-31 10:00:02 WARN  Retry connection attempt=1
+2026-12-31 10:00:03 ERROR Connection refused
+
+    indented block keeps its leading spaces
+    and blank lines stay visible in original mode

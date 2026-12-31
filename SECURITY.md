@@ -3,8 +3,10 @@
 owl-view renders untrusted document-derived JSON in the browser, so its
 security posture is part of the design contract:
 
-- Content is built exclusively with DOM APIs — the component never uses
-  `innerHTML`/`insertAdjacentHTML`, so no markup-injection path exists.
+- Content is built exclusively with DOM APIs — document-derived text never
+  reaches `innerHTML`/`insertAdjacentHTML` (those are used only to clear
+  containers and for static built-in SVG icons), so no markup-injection path
+  exists.
 - Link targets are protocol-filtered (`http`, `https`, `mailto` only);
   style values (colors, sizes) are validated against the IR contract before
   use; formulas are evaluated by a self-contained engine (no `eval`, no
@@ -12,6 +14,14 @@ security posture is part of the design contract:
 - Media binaries never live inside the IR: image refs are resolved to URLs
   the host page serves, with the same trust level as any `<img>` on your
   page.
+- Original previews (`format` attribute and `owl-preview-manifest`): text
+  originals (including Markdown/HTML/CSV) are shown as plain text via
+  `textContent` and never rendered as markup; manifest/source URLs are
+  restricted to `http(s):`/`blob:` (`javascript:`/`data:` URLs are dropped);
+  images use `<img>` (SVG scripts do not execute in image context). PDF
+  originals load in the browser's native viewer through a plain `<iframe>`:
+  the host must ensure the `original` URL serves the declared document type
+  and never untrusted HTML.
 
 ## Supported versions
 

@@ -36,6 +36,7 @@
     "url": "https://github.com/3th1nk/owl-view.git"
   },
   "devDependencies": {
+    "happy-dom": "^21.0.4",
     "vitest": "^4.1.12"
   }
 }
