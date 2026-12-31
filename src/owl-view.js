@@ -1979,8 +1979,9 @@ class OwlViewElement extends ElementBase {
       noToolbar: this.hasAttribute('no-toolbar'),
     };
     const entries = Array.isArray(manifest.entries) ? manifest.entries : [];
+    const isPages = manifest.slices === 'pages';
     const sliced = entries.length > 1 &&
-      (manifest.slices === 'sheets' || manifest.slices === 'slides');
+      (manifest.slices === 'sheets' || manifest.slices === 'slides' || isPages);
     const entryFile = (i) => (entries[i] && entries[i].file) || `slice-${i}.json`;
     if (!sliced) {
       // A single slice is just a document: fetch it and take the ordinary
@@ -2010,8 +2011,8 @@ class OwlViewElement extends ElementBase {
     // from the manifest's page facts so layout is stable while loading;
     // unfilled bodies show a loading hint.
     const shells = entries.map((entry) => {
-      const kind = isSheets ? 'sheet' : 'slide';
-      const dims = !isSheets && entry.width > 0 && entry.height > 0
+      const kind = isSheets ? 'sheet' : (isPages ? 'flow' : 'slide');
+      const dims = !isSheets && !isPages && entry.width > 0 && entry.height > 0
         ? { width: entry.width, height: entry.height }
         : null;
       const shell = createPageShell({ kind, label: entry.label || '', dims }, area, doc);
