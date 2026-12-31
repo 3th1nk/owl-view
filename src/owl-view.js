@@ -2908,9 +2908,13 @@ class OwlViewElement extends ElementBase {
       back: renderOpts.back,
     };
     const entries = Array.isArray(manifest.entries) ? manifest.entries : [];
-    const isPages = manifest.slices === 'pages';
-    const sliced = entries.length > 1 &&
-      (manifest.slices === 'sheets' || manifest.slices === 'slides' || isPages);
+    const slices = typeof manifest.slices === 'string' ? manifest.slices : 'none';
+    const isSheets = slices === 'sheets';
+    const isSlides = slices === 'slides';
+    // Any non-'none' slice kind pages through its entries; sheets/slides keep
+    // their specialized layout and new/flow kinds (pages, chapters, future
+    // additions) fall back to continuous flow pages with the shared pager.
+    const sliced = entries.length > 1 && slices !== 'none';
     const entryFile = (i) => (entries[i] && entries[i].file) || `slice-${i}.json`;
     if (!sliced) {
       // A single slice is just a document: fetch it and take the ordinary
@@ -2942,7 +2946,6 @@ class OwlViewElement extends ElementBase {
 
     root.classList.add('owl-paged');
     root.tabIndex = 0;
-    const isSheets = manifest.slices === 'sheets';
     const area = doc.createElement('div');
     area.className = 'owl-page-area';
     root.appendChild(area);
@@ -2951,8 +2954,8 @@ class OwlViewElement extends ElementBase {
     // from the manifest's page facts so layout is stable while loading;
     // unfilled bodies show a loading hint.
     const shells = entries.map((entry) => {
-      const kind = isSheets ? 'sheet' : (isPages ? 'flow' : 'slide');
-      const dims = !isSheets && !isPages && entry.width > 0 && entry.height > 0
+      const kind = isSheets ? 'sheet' : (isSlides ? 'slide' : 'flow');
+      const dims = isSlides && entry.width > 0 && entry.height > 0
         ? { width: entry.width, height: entry.height }
         : null;
       const shell = createPageShell({ kind, label: entry.label || '', dims }, area, doc);

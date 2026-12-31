@@ -462,4 +462,46 @@ describe('owl-view preview content with slice manifests', () => {
     expect(el.shadowRoot.textContent).toContain('single');
     expect(calls.map((c) => c.path)).toEqual(['/book-preview.json', '/book/manifest.json', '/book/slice-0.json']);
   });
+
+  it('pages chapters and future non-none slice kinds lazily as flow slices', async () => {
+    route('/epub/manifest.json', () => jsonResponse({
+      kind: 'owl-slice-manifest', schema: 1, format: 'epub',
+      source: { name: 'book.epub' }, slices: 'chapters',
+      entries: [
+        { id: 'chapter-1', label: 'Chapter 1', file: 'slice-0.json' },
+        { id: 'chapter-2', label: 'Chapter 2', file: 'slice-1.json' },
+      ],
+    }));
+    route('/epub/slice-0.json', onPath(() => jsonResponse(irDoc('chapter one', { format: 'epub', name: 'book.epub' }))));
+    route('/epub/slice-1.json', onPath(() => jsonResponse(irDoc('chapter two', { format: 'epub', name: 'book.epub' }))));
+
+    const el = create();
+    const loaded = eventPromise(el, 'owl-loaded');
+    el.setAttribute('src', '/epub/manifest.json');
+    await loaded;
+    expect(el.shadowRoot.querySelector('[part="pager-status"]').textContent).toBe('1 / 2');
+    expect(el.shadowRoot.textContent).toContain('chapter one');
+    const next = el.shadowRoot.querySelector('button[aria-label="next page"]');
+    next.click();
+    await waitFor(() => el.shadowRoot.textContent.includes('chapter two'));
+    expect(el.shadowRoot.querySelector('[part="pager-status"]').textContent).toBe('2 / 2');
+
+    route('/future/manifest.json', () => jsonResponse({
+      kind: 'owl-slice-manifest', schema: 1, format: 'pdf',
+      source: { name: 'future.pdf' }, slices: 'sections',
+      entries: [
+        { id: 's1', label: 'S1', file: 'slice-0.json' },
+        { id: 's2', label: 'S2', file: 'slice-1.json' },
+      ],
+    }));
+    route('/future/slice-0.json', onPath(() => jsonResponse(irDoc('section one', { format: 'pdf', name: 'future.pdf' }))));
+    route('/future/slice-1.json', onPath(() => jsonResponse(irDoc('section two', { format: 'pdf', name: 'future.pdf' }))));
+
+    const el2 = create();
+    const loaded2 = eventPromise(el2, 'owl-loaded');
+    el2.setAttribute('src', '/future/manifest.json');
+    await loaded2;
+    expect(el2.shadowRoot.querySelector('[part="pager-status"]').textContent).toBe('1 / 2');
+    expect(el2.shadowRoot.textContent).toContain('section one');
+  });
 });

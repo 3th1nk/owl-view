@@ -130,7 +130,7 @@ export interface OwlSliceManifest {
   schema: number;
   format?: string;
   source?: { name?: string; [key: string]: unknown };
-  slices: 'none' | 'sheets' | 'slides' | 'pages';
+  slices: 'none' | 'sheets' | 'slides' | 'pages' | 'chapters' | (string & {});
   entries: OwlSliceEntry[];
   [key: string]: unknown;
 }

@@ -345,15 +345,18 @@ keep their natural height. The whole chrome breathes through
 ## Lazy loading (slice manifests)
 
 Point `src` at an owl slice manifest — the output of `owl -format json-slices`
-(`manifest.json` plus one standalone IR file per worksheet, slide or PDF/OFD
-page) — and the element switches to on-demand loading: the chrome (toolbar,
-sheet tabs or pager) is built from the manifest alone, the first slice is
-fetched immediately, the next entry prefetches in the background, and every
-other slice loads when its tab or page is first activated (visited slices
-stay cached for instant revisits). This keeps large workbooks, decks and page
-documents out of one big payload: first paint cost is the manifest plus a
-single slice. A manifest with a single slice degrades to ordinary document
-rendering. The `owl-slice` event fires on each activation (`detail.index`,
+(`manifest.json` plus one standalone IR file per worksheet, slide, PDF/OFD
+page, EPUB chapter, or future flow-slice kind) — and the element switches to
+on-demand loading: the chrome (toolbar, sheet tabs or pager) is built from the
+manifest alone, the first slice is fetched immediately, the next entry
+prefetches in the background, and every other slice loads when its tab or
+page is first activated (visited slices stay cached for instant revisits).
+This keeps large workbooks, decks and page documents out of one big payload:
+first paint cost is the manifest plus a single slice. A manifest with a
+single slice degrades to ordinary document rendering. `sheets` and `slides`
+get their specialized layouts; every other non-`none` `slices` kind
+(including `chapters` and future kinds) pages through flow shells with the
+shared pager. The `owl-slice` event fires on each activation (`detail.index`,
 `detail.entry`) so a business layer can track progress; `owl-loaded` fires
 when the first view is ready. Programmatic use: `el.loadManifest(manifest, src)`.
 
