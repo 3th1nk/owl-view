@@ -2250,13 +2250,15 @@ function archiveEntryStatus(entry) {
     return map[key] || raw;
   }
   if (entry.encrypted) return 'Encrypted';
-  if (!entry.isDir && !entry.preview && !entry.original) return 'No preview';
+  if (!entry.isDir && !entry.ir && !entry.original) return 'No preview';
   return '';
 }
 
 // resolveArchiveManifest normalizes an owl-archive-manifest: entry IDs become
-// opaque strings, entry preview/original URLs resolve relative to the manifest
+// opaque strings, entry ir/original URLs resolve relative to the manifest
 // response URL (web/blob schemes only), and sizes/status flags are normalized.
+// Wire field names follow owl's JSON casing (is_dir, compressed_size, ir);
+// camelCase/preview aliases from early drafts are accepted for compatibility.
 export function resolveArchiveManifest(manifest, baseUrl) {
   if (!manifest || typeof manifest !== 'object' || manifest.kind !== 'owl-archive-manifest') return null;
   const rawEntries = Array.isArray(manifest.entries) ? manifest.entries : [];
@@ -2264,13 +2266,13 @@ export function resolveArchiveManifest(manifest, baseUrl) {
   rawEntries.forEach((raw, i) => {
     if (!raw || typeof raw !== 'object') return;
     const path = typeof raw.path === 'string' ? raw.path : '';
-    const isDir = raw.isDir === true || /[\\/]$/.test(path);
+    const isDir = raw.is_dir === true || raw.isDir === true || /[\\/]$/.test(path);
     const mime = typeof raw.mime === 'string' ? raw.mime : '';
     const format = normalizeFormat(raw.format) || formatFromMime(mime) || formatFromName(path);
     const size = typeof raw.size === 'number' && raw.size >= 0 ? raw.size : 0;
-    const compressedSize = typeof raw.compressedSize === 'number'
-      ? raw.compressedSize
-      : (typeof raw.compressed_size === 'number' ? raw.compressed_size : 0);
+    const compressedSize = typeof raw.compressed_size === 'number'
+      ? raw.compressed_size
+      : (typeof raw.compressedSize === 'number' ? raw.compressedSize : 0);
     const status = typeof raw.status === 'string' ? raw.status : '';
     entries.push({
       id: raw.id != null ? String(raw.id) : String(i + 1),
@@ -2282,7 +2284,7 @@ export function resolveArchiveManifest(manifest, baseUrl) {
       encrypted: raw.encrypted === true || status.toLowerCase() === 'encrypted',
       format,
       mime,
-      preview: resolveURL(raw.preview, baseUrl),
+      ir: resolveURL(raw.ir || raw.preview, baseUrl),
       original: resolveURL(raw.original, baseUrl),
       status,
       error: typeof raw.error === 'string' ? raw.error : '',
@@ -3115,12 +3117,12 @@ class OwlViewElement extends ElementBase {
     const entryView = {
       kind: 'entry',
       src: archiveView.src,
-      url: entry.preview || entry.original || archiveView.url,
+      url: entry.ir || entry.original || archiveView.url,
       name,
       format,
       mime: entry.mime || '',
       original: entry.original || '',
-      contentUrl: entry.preview || '',
+      contentUrl: entry.ir || '',
       contentData: null,
       entry,
       archive: archiveView,
@@ -3273,7 +3275,7 @@ class OwlViewElement extends ElementBase {
         row.appendChild(chip);
       }
       addMeta(row, entry, true);
-      const clickable = !!(entry.preview || entry.original);
+      const clickable = !!(entry.ir || entry.original);
       if (!clickable) {
         row.disabled = true;
         if (entry.error) row.title = entry.error;

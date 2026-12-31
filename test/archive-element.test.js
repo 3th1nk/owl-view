@@ -115,9 +115,9 @@ describe('owl-view archive manifest browsing', () => {
     route('/archive.json', () => jsonResponse({
       kind: 'owl-archive-manifest', schema: 1, name: '项目资料.zip', format: 'zip',
       entries: [
-        { id: 'f1', path: '报告/季度报告.pdf', size: 1280000, modified: '2026-12-30 09:00:00', format: 'PDF', preview: 'entries/f1.json' },
-        { id: 'd1', path: '合同文件/', isDir: true, modified: '2026-12-29 08:00:00' },
-        { id: 'f2', path: '空目录/', isDir: true },
+        { id: 'f1', path: '报告/季度报告.pdf', size: 1280000, modified: '2026-12-30 09:00:00', format: 'PDF', ir: 'entries/f1.json' },
+        { id: 'd1', path: '合同文件/', is_dir: true, modified: '2026-12-29 08:00:00' },
+        { id: 'f2', path: '空目录/', is_dir: true },
         { id: 'f3', path: '加密/合同.pdf', size: 1024, status: 'encrypted' },
         { id: 'f4', path: '坏文件.docx', size: 2048, status: 'corrupt', error: 'unexpected end of file' },
         { id: 'f5', path: 'README.txt', size: 300, modified: '2026-12-30 10:00:00', format: 'txt', original: 'entries/f5.txt' },
@@ -183,9 +183,9 @@ describe('owl-view archive manifest browsing', () => {
     route('/archive.json', () => jsonResponse({
       kind: 'owl-archive-manifest', schema: 1, name: 'docs.zip', format: 'zip',
       entries: [
-        { id: 'e1', path: 'docs/a.txt', size: 10, format: 'txt', modified: '2026-12-30 11:00:00', preview: 'entries/e1.json' },
-        { id: 'e2', path: 'docs/b.txt', size: 20, format: 'txt', preview: 'entries/e2.json' },
-        { id: 'e3', path: 'docs/c.txt', size: 30, format: 'txt', preview: 'entries/e3.json' },
+        { id: 'e1', path: 'docs/a.txt', size: 10, format: 'txt', modified: '2026-12-30 11:00:00', ir: 'entries/e1.json' },
+        { id: 'e2', path: 'docs/b.txt', size: 20, format: 'txt', ir: 'entries/e2.json' },
+        { id: 'e3', path: 'docs/c.txt', size: 30, format: 'txt', ir: 'entries/e3.json' },
       ],
     }));
     route('/entries/e1.json', () => jsonResponse(irDoc('ENTRY A', { format: 'txt', name: 'a.txt' })));
@@ -230,8 +230,8 @@ describe('owl-view archive manifest browsing', () => {
     route('/archive.json', () => jsonResponse({
       kind: 'owl-archive-manifest', schema: 1, name: 'work.zip', format: 'zip',
       entries: [
-        { id: 'slow', path: 'work/slow.txt', format: 'txt', preview: 'entries/slow.json' },
-        { id: 'fast', path: 'work/fast.txt', format: 'txt', preview: 'entries/fast.json' },
+        { id: 'slow', path: 'work/slow.txt', format: 'txt', ir: 'entries/slow.json' },
+        { id: 'fast', path: 'work/fast.txt', format: 'txt', ir: 'entries/fast.json' },
       ],
     }));
     let releaseSlow;
@@ -270,8 +270,8 @@ describe('owl-view archive manifest browsing', () => {
     route('/archive.json', () => jsonResponse({
       kind: 'owl-archive-manifest', schema: 1, name: 'mix.zip', format: 'zip',
       entries: [
-        { id: 'bad', path: 'bad.docx', format: 'docx', preview: 'entries/bad.json' },
-        { id: 'ok', path: 'ok.txt', format: 'txt', preview: 'entries/ok.json' },
+        { id: 'bad', path: 'bad.docx', format: 'docx', ir: 'entries/bad.json' },
+        { id: 'ok', path: 'ok.txt', format: 'txt', ir: 'entries/ok.json' },
       ],
     }));
     route('/entries/bad.json', () => new Response('missing', { status: 404 }));
@@ -326,7 +326,7 @@ describe('owl-view archive manifest browsing', () => {
     route('/archive.json', () => jsonResponse({
       kind: 'owl-archive-manifest', schema: 1, name: 'pdfs.zip', format: 'zip',
       entries: [
-        { id: 'p1', path: '合同.pdf', format: 'pdf', size: 5000, original: 'files/contract.pdf', preview: 'entries/p1.json' },
+        { id: 'p1', path: '合同.pdf', format: 'pdf', size: 5000, original: 'files/contract.pdf', ir: 'entries/p1.json' },
       ],
     }));
     route('/entries/p1.json', () => jsonResponse(irDoc('PDF READING', { format: 'pdf', name: '合同.pdf' })));
@@ -359,7 +359,7 @@ describe('owl-view archive manifest browsing', () => {
     route('/archive.json', () => jsonResponse({
       kind: 'owl-archive-manifest', schema: 1, name: 'books.zip', format: 'zip',
       entries: [
-        { id: 'x1', path: '书籍.xlsx', format: 'xlsx', preview: 'entries/x1/manifest.json' },
+        { id: 'x1', path: '书籍.xlsx', format: 'xlsx', ir: 'entries/x1/manifest.json' },
       ],
     }));
     route('/entries/x1/manifest.json', () => jsonResponse({

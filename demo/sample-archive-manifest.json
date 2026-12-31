@@ -11,7 +11,7 @@
       "compressed_size": 3300,
       "modified": "2026-12-30 09:15:00",
       "format": "xlsx",
-      "preview": "sample-xlsx.json"
+      "ir": "sample-xlsx.json"
     },
     {
       "id": "2",
@@ -20,7 +20,7 @@
       "compressed_size": 3700,
       "modified": "2026-12-30 10:20:00",
       "format": "pptx",
-      "preview": "sample-pptx.json"
+      "ir": "sample-pptx.json"
     },
     {
       "id": "3",
@@ -29,7 +29,7 @@
       "modified": "2026-12-31 18:00:00",
       "format": "md",
       "original": "attachments/sample-readme.md",
-      "preview": "sample-readme.json"
+      "ir": "sample-readme.json"
     },
     {
       "id": "4",
@@ -42,7 +42,7 @@
     {
       "id": "5",
       "path": "空目录/",
-      "isDir": true,
+      "is_dir": true,
       "modified": "2026-12-30 08:00:00"
     },
     {

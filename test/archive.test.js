@@ -14,11 +14,11 @@ describe('resolveArchiveManifest', () => {
         {
           id: 'a', path: '合同文件/采购合同.pdf', size: 1280000,
           compressed_size: 512000, modified: '2026-12-30 09:00:00',
-          format: 'PDF', preview: 'entries/a/ir.json', original: 'entries/a/original',
+          format: 'PDF', ir: 'entries/a/ir.json', original: 'entries/a/original',
         },
-        { id: 'b', path: '空目录/', isDir: true, modified: '2026-12-29 08:00:00' },
+        { id: 'b', path: '空目录/', is_dir: true, modified: '2026-12-29 08:00:00' },
         { id: 'c', path: '损坏/坏文件.docx', status: 'corrupt', error: 'unexpected end of file' },
-        { id: 'd', path: 'evil.txt', preview: 'javascript:alert(1)', original: 'data:text/html,<script>alert(1)</script>' },
+        { id: 'd', path: 'evil.txt', ir: 'javascript:alert(1)', original: 'data:text/html,<script>alert(1)</script>' },
         { path: 'no-id.txt', mime: 'text/plain' },
         { id: 0, path: 'zero.bin' },
       ],
@@ -30,14 +30,34 @@ describe('resolveArchiveManifest', () => {
     expect(a).toMatchObject({
       id: 'a', path: '合同文件/采购合同.pdf', isDir: false,
       size: 1280000, compressedSize: 512000, modified: '2026-12-30 09:00:00',
-      format: 'pdf', preview: 'https://example.test/files/entries/a/ir.json',
+      format: 'pdf', ir: 'https://example.test/files/entries/a/ir.json',
       original: 'https://example.test/files/entries/a/original',
     });
     expect(b).toMatchObject({ id: 'b', isDir: true, modified: '2026-12-29 08:00:00' });
     expect(c).toMatchObject({ id: 'c', status: 'corrupt', error: 'unexpected end of file', format: 'docx' });
-    expect(d).toMatchObject({ id: 'd', preview: '', original: '', format: 'txt' });
+    expect(d).toMatchObject({ id: 'd', ir: '', original: '', format: 'txt' });
     expect(e).toMatchObject({ id: '5', format: 'txt' });
     expect(zero).toMatchObject({ id: '0', format: 'bin' });
+  });
+
+  it('accepts the early-draft camelCase/preview aliases', () => {
+    const resolved = resolveArchiveManifest({
+      kind: 'owl-archive-manifest',
+      entries: [
+        {
+          id: '1', path: 'dir/a.pdf', isDir: false,
+          compressedSize: 4096, preview: 'entries/1/ir.json', original: 'entries/1/original',
+        },
+        { id: '2', path: 'empty/', isDir: true },
+      ],
+    }, BASE);
+    const [a, b] = resolved.entries;
+    expect(a).toMatchObject({
+      compressedSize: 4096,
+      ir: 'https://example.test/files/entries/1/ir.json',
+      original: 'https://example.test/files/entries/1/original',
+    });
+    expect(b.isDir).toBe(true);
   });
 
   it('marks encrypted entries from the explicit flag or status', () => {

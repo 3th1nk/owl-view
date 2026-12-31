@@ -15,9 +15,12 @@
 // chrome (live), and light-DOM children with slot="actions" are projected to
 // the toolbar's right end (dialog close button, download, ...).
 //
-// Preview modes: src points at an IR document, an owl slice manifest, or an
-// owl-preview-manifest descriptor carrying original and/or ir URLs (or raw
-// file bytes when the format attribute is set). mode="auto" (default) picks
+// Preview modes: src points at an IR document, a manifest, or raw file bytes
+// when the format attribute is set. Manifest kinds: owl-preview-manifest
+// (single-file original/ir sources), owl-archive-manifest (directory listing
+// with on-demand entry sources), and owl-slice-manifest (owl core sharded IR);
+// all use kind + schema 1, response-URL-relative source URLs and the
+// original/ir source-field vocabulary. mode="auto" (default) picks
 // the format-appropriate source — original PDF/image/plain text, IR content
 // for Office/Markdown/HTML (with source-text fallback) — while
 // mode="original" / mode="content" selects explicitly or reports why the
@@ -30,11 +33,11 @@
 // the manifest first and pulls each slice payload on activation (events:
 // "owl-slice" per activation, "owl-loaded" when the first view is ready).
 //
-// Archive browsing: src may point at an owl-archive-manifest descriptor. The
-// element renders a folder-first listing with breadcrumb navigation, per-entry
+// Archive browsing: src may point at an owl-archive-manifest. The element
+// renders a folder-first listing with breadcrumb navigation, per-entry
 // metadata and status chips (encrypted/unsupported/too_large/corrupt), and
-// loads each file's preview URL on demand through the same IR/slice/preview/
-// original pipelines (events: "owl-entry" per file activation, "owl-loaded"
+// loads each file's ir/original URL on demand through the same pipeline
+// (events: "owl-entry" per file activation, "owl-loaded"
 // with detail.archive = true; "owl-error" carries detail.entry for entry
 // failures). Returning from a preview restores the directory, selection and
 // scroll position; stale preview responses are aborted/ignored.
@@ -132,7 +135,7 @@ export interface OwlSliceManifest {
   [key: string]: unknown;
 }
 
-/** Lightweight dual-source preview descriptor (kind "owl-preview-manifest"). */
+/** Single-file dual-source preview manifest (kind "owl-preview-manifest"). */
 export interface OwlPreviewManifest {
   kind: 'owl-preview-manifest';
   schema?: number;
@@ -181,13 +184,16 @@ export interface ResolvedPreviewManifest {
   raw: OwlPreviewManifest;
 }
 
-/** One entry of an owl-archive-manifest descriptor. */
+/** One entry of an archive manifest (multiword wire fields follow owl JSON snake_case). */
 export interface OwlArchiveEntry {
   /** Opaque archive-scoped identity (stringified; never used as a filesystem path). */
   id?: string | number;
   path: string;
+  /** Canonical directory flag; `isDir` (early-draft alias) is also accepted. */
+  is_dir?: boolean;
   isDir?: boolean;
   size?: number;
+  /** Canonical compressed size; `compressedSize` alias is also accepted. */
   compressed_size?: number;
   compressedSize?: number;
   modified?: string;
@@ -195,7 +201,8 @@ export interface OwlArchiveEntry {
   mime?: string;
   /** Raw original-file URL (resolved relative to the manifest response URL). */
   original?: string;
-  /** On-demand preview URL returning an IR document or a slice manifest. */
+  /** IR or slice-manifest URL (resolved relative to the manifest response URL); `preview` alias is also accepted. */
+  ir?: string;
   preview?: string;
   encrypted?: boolean;
   /** "ok" | "encrypted" | "unsupported" | "too_large" | "corrupt" | "error" | ... */
@@ -204,7 +211,7 @@ export interface OwlArchiveEntry {
   [key: string]: unknown;
 }
 
-/** Directory listing descriptor for archive hosts (kind "owl-archive-manifest"). */
+/** Archive directory listing manifest for hosts (kind "owl-archive-manifest"). */
 export interface OwlArchiveManifest {
   kind: 'owl-archive-manifest';
   schema?: number;
@@ -225,7 +232,7 @@ export interface ResolvedArchiveEntry {
   format: string;
   mime: string;
   original: string;
-  preview: string;
+  ir: string;
   status: string;
   error: string;
 }
@@ -292,7 +299,7 @@ export declare class OwlViewElement extends HTMLElement {
 /** Resolves the preview mode for a format/source pair or reports why it is unavailable. */
 export declare function resolvePreviewPlan(input?: PreviewPlanInput): PreviewPlan;
 
-/** Normalizes an owl-preview-manifest descriptor and resolves its URLs. */
+/** Normalizes an owl-preview-manifest and resolves its URLs. */
 export declare function resolvePreviewManifest(manifest: OwlPreviewManifest, baseUrl?: string): ResolvedPreviewManifest | null;
 
 /** Decodes raw original bytes (BOM, explicit/Content-Type charset, UTF-8 → GB18030 fallback). */

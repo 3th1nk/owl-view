@@ -24,9 +24,10 @@ security posture is part of the design contract:
   and never untrusted HTML.
 - Archive manifests (`owl-archive-manifest`): entry paths are display labels
   only and are never mapped to the local filesystem; entry IDs stay opaque;
-  entry `preview`/`original` URLs are restricted to `http(s):`/`blob:` and
-  resolved through the same preview/original pipelines above. The host owns
-  archive access control and serves only URLs appropriate for the current user.
+  entry `ir`/`original` URLs (alias `preview` for `ir`) are restricted to
+  `http(s):`/`blob:` and resolved through the same preview/original pipelines
+  above. The host owns archive access control and serves only URLs appropriate
+  for the current user.
 
 ## Supported versions
 
