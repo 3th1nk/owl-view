@@ -145,6 +145,14 @@ describe('owl-view archive manifest browsing', () => {
     expect(readme.textContent).toContain('2026-12-30 10:00:00');
     expect(readme.disabled).toBe(false);
 
+    // Folder rows show their child count instead of a timestamp: implicit
+    // parent folders carry no entry metadata, so explicit directory entries
+    // drop their lone modified field.
+    const folder = rowByName(el, '合同文件');
+    expect(folder.querySelector('[part="archive-meta"]').textContent).toBe('0 items');
+    expect(folder.textContent).not.toContain('2026-12-29 08:00:00');
+    expect(rowByName(el, '报告').querySelector('[part="archive-meta"]').textContent).toBe('1 item');
+
     const corrupt = rowByName(el, '坏文件.docx');
     expect(corrupt.disabled).toBe(true);
     const corruptChip = corrupt.querySelector('[part="archive-status"]');
@@ -157,9 +165,11 @@ describe('owl-view archive manifest browsing', () => {
     expect(el.shadowRoot.querySelector('[part="archive-count"]').textContent).toBe('0 items');
     expect(Array.from(el.shadowRoot.querySelectorAll('button[part="breadcrumb-btn"]')).map((b) => b.textContent))
       .toEqual(['项目资料.zip', '空目录']);
-    expect(el.shadowRoot.querySelector('button[part="archive-up"]')).toBeTruthy();
+    const up = el.shadowRoot.querySelector('button[part="archive-up"]');
+    expect(up.textContent).toBe('←');
+    expect(up.title).toBe('parent folder');
 
-    el.shadowRoot.querySelector('button[part="archive-up"]').click();
+    up.click();
     await waitFor(() => rows(el).length === 6);
 
     rowByName(el, '报告').click();
@@ -207,7 +217,10 @@ describe('owl-view archive manifest browsing', () => {
     await waitFor(() => el.shadowRoot.querySelector('p')?.textContent === 'ENTRY A');
     expect(entryEvents).toEqual(['e1']);
     expect(calls.map((c) => c.path)).toEqual(['/archive.json', '/entries/e1.json']);
-    expect(el.shadowRoot.querySelector('button[part="back"]').textContent).toBe('Back');
+    const back = el.shadowRoot.querySelector('button[part="back"]');
+    expect(back.textContent).toBe('←');
+    expect(back.getAttribute('aria-label')).toBe('Back');
+    expect(back.title).toBe('Back to archive files');
     expect(el.shadowRoot.querySelector('span[part="badge"]').textContent).toBe('TXT');
     expect(el.shadowRoot.querySelector('span[part="doc-name"]').textContent).toBe('a.txt');
 
@@ -485,13 +498,16 @@ describe('owl-view archive browsing: search and sort', () => {
 
     sort(el, 'size'); // 300 B then 900 B ascending happens to match the manifest order
     await waitFor(() => !direction().disabled);
+    expect(direction().dataset.dir).toBe('asc');
+    expect(direction().querySelectorAll('svg path')).toHaveLength(2);
     expect(names(el)).toEqual(['images', 'readme.md', '报告.docx']);
     direction().click();
     await waitFor(() => names(el)[1] === '报告.docx');
+    expect(direction().dataset.dir).toBe('desc');
     expect(names(el)).toEqual(['images', '报告.docx', 'readme.md']); // 900 B first descending
 
     sort(el, 'name'); // still descending: 报告.docx sorts after readme.md
-    await waitFor(() => direction().textContent === '↓');
+    await waitFor(() => direction().dataset.dir === 'desc');
     expect(names(el)).toEqual(['images', '报告.docx', 'readme.md']);
     direction().click();
     await waitFor(() => names(el)[1] === 'readme.md');
@@ -499,6 +515,7 @@ describe('owl-view archive browsing: search and sort', () => {
 
     sort(el, 'modified'); // ascending: 12-28 before 12-30
     await waitFor(() => names(el)[1] === '报告.docx');
+    expect(direction().dataset.dir).toBe('asc');
     expect(names(el)).toEqual(['images', '报告.docx', 'readme.md']);
     direction().click();
     await waitFor(() => names(el)[1] === 'readme.md');
@@ -506,7 +523,7 @@ describe('owl-view archive browsing: search and sort', () => {
 
     // Folders sort too: back at the root, name descending puts src before docs.
     sort(el, 'name');
-    await waitFor(() => direction().textContent === '↓');
+    await waitFor(() => direction().dataset.dir === 'desc');
     clickBreadcrumb(el, 'sort.zip');
     await waitFor(() => names(el).includes('src'));
     expect(names(el)).toEqual(['src', 'docs']);
@@ -538,6 +555,14 @@ describe('owl-view archive browsing: folder tree and layouts', () => {
     expect(el.shadowRoot.querySelector('[part="archive-list"]')).toBeNull();
     expect(el.shadowRoot.querySelector('button[part="archive-tree-toggle"]').textContent).toBe('Files');
     expect(treeNames(el)).toEqual(['a', 'x', 'deep', 'y', 'b']);
+
+    // Tree rows show a folder icon and child count; leaf folders keep the
+    // caret slot blank so only expandable folders show a caret.
+    expect(treeButton(el, 'deep').querySelector('[part="archive-icon"]')).toBeTruthy();
+    expect(caret(el, 'a').textContent).toBe('▾');
+    expect(caret(el, 'a/x/deep').textContent).toBe('');
+    expect(caret(el, 'a').parentElement.querySelector('[part="archive-meta"]').textContent).toBe('2 items');
+    expect(caret(el, 'a/x/deep').parentElement.querySelector('[part="archive-meta"]').textContent).toBe('1 item');
 
     caret(el, 'a').click();
     expect(treeNames(el)).toEqual(['a', 'b']);
@@ -650,6 +675,14 @@ describe('owl-view archive browsing: previous/next, preview cache and nested arc
     expect(prev().disabled).toBe(false);
     expect(prev().title).toBe('inner.zip');
     expect(next().title).toBe('b.txt');
+    // Prev/next form a joined stepper beside the document name, separate from
+    // the standalone back arrow.
+    expect(prev().parentElement).toBe(next().parentElement);
+    expect(prev().parentElement.getAttribute('part')).toBe('nav');
+    expect(prev().parentElement.className).toBe('owl-nav-group');
+    const toolbarKids = Array.from(el.shadowRoot.querySelector('[part="toolbar"]').children);
+    expect(toolbarKids.indexOf(prev().parentElement))
+      .toBeGreaterThan(toolbarKids.indexOf(el.shadowRoot.querySelector('[part="doc-name"]')));
 
     next().click();
     await waitFor(() => bodyText(el) === 'FILE B');
@@ -679,36 +712,54 @@ describe('owl-view archive browsing: previous/next, preview cache and nested arc
     expect(calls.filter((c) => c.path === '/e/c.json')).toHaveLength(2);
   });
 
-  it('opens a nested archive from an entry and unwinds Back one level at a time', async () => {
+  it('opens a nested archive from an entry and walks up with the archive bar arrow', async () => {
     const el = await openArchive('/archive.json', manifest);
     rowByName(el, 'inner.zip').click();
     await waitFor(() => rowByName(el, 'inner'));
     expect(el.shadowRoot.querySelector('span[part="badge"]').textContent).toBe('ZIP');
     expect(el.shadowRoot.querySelector('span[part="doc-name"]').textContent).toBe('inner.zip');
     expect(crumbs(el)).toEqual(['inner.zip']);
+    expect(el.shadowRoot.querySelector('button[part="back"]')).toBeNull(); // listings use the archive bar arrow
+    let up = el.shadowRoot.querySelector('button[part="archive-up"]');
+    expect(up.textContent).toBe('←');
+    expect(up.getAttribute('aria-label')).toBe('Back');
+    expect(up.title).toBe('Back to archive files');
 
+    rowByName(el, 'inner').click();
+    await waitFor(() => rowByName(el, 'one.txt'));
+    up = el.shadowRoot.querySelector('button[part="archive-up"]');
+    expect(up.title).toBe('parent folder');
+    rowByName(el, 'one.txt').click();
+    await waitFor(() => bodyText(el) === 'NESTED ONE');
+
+    const back = el.shadowRoot.querySelector('button[part="back"]');
+    expect(back.textContent).toBe('←');
+    expect(back.title).toBe('Back to archive files');
+    back.click();
+    await waitFor(() => rowByName(el, 'one.txt'));
+    expect(crumbs(el)).toEqual(['inner.zip', 'inner']);
+    expect(rowByName(el, 'one.txt').dataset.selected).toBe('true');
+
+    // The archive bar arrow climbs one path level at a time: folder ->
+    // nested root -> outer listing.
+    el.shadowRoot.querySelector('button[part="archive-up"]').click();
+    await waitFor(() => rowByName(el, 'inner'));
+    expect(crumbs(el)).toEqual(['inner.zip']);
+    el.shadowRoot.querySelector('button[part="archive-up"]').click();
+    await waitFor(() => rowByName(el, 'inner.zip'));
+    expect(crumbs(el)).toEqual(['outer.zip']);
+    expect(rowByName(el, 'inner.zip').dataset.selected).toBe('true');
+    expect(el.shadowRoot.querySelector('button[part="archive-up"]')).toBeNull(); // top-level root
+    expect(el.shadowRoot.querySelector('button[part="back"]')).toBeNull();
+
+    // Reopening the entry reuses the cached nested listing and preview.
+    rowByName(el, 'inner.zip').click();
+    await waitFor(() => rowByName(el, 'inner'));
+    expect(crumbs(el)).toEqual(['inner.zip']);
     rowByName(el, 'inner').click();
     await waitFor(() => rowByName(el, 'one.txt'));
     rowByName(el, 'one.txt').click();
     await waitFor(() => bodyText(el) === 'NESTED ONE');
-
-    el.shadowRoot.querySelector('button[part="back"]').click();
-    await waitFor(() => rowByName(el, 'one.txt'));
-    expect(crumbs(el)).toEqual(['inner.zip', 'inner']);
-    expect(rowByName(el, 'one.txt').dataset.selected).toBe('true');
-
-    el.shadowRoot.querySelector('button[part="back"]').click();
-    await waitFor(() => rowByName(el, 'inner.zip'));
-    expect(crumbs(el)).toEqual(['outer.zip']);
-    expect(rowByName(el, 'inner.zip').dataset.selected).toBe('true');
-    expect(el.shadowRoot.querySelector('button[part="back"]')).toBeNull(); // top-level listing
-
-    // Reopening the entry reuses the cached nested listing (fetched once), as
-    // it was left: the inner folder with its selection.
-    rowByName(el, 'inner.zip').click();
-    await waitFor(() => rowByName(el, 'one.txt'));
-    expect(crumbs(el)).toEqual(['inner.zip', 'inner']);
-    expect(rowByName(el, 'one.txt').dataset.selected).toBe('true');
     expect(calls.filter((c) => c.path === '/nested/manifest.json')).toHaveLength(1);
     expect(calls.filter((c) => c.path === '/nested/one.json')).toHaveLength(1);
   });

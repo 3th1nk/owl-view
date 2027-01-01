@@ -155,7 +155,8 @@ describe('owl-view attachment lists (owl-preview-manifest attachments)', () => {
     expect(el.shadowRoot.querySelector('span[part="doc-name"]').textContent).toBe('报价单.pdf');
     expect(entryEvents).toEqual(['1']);
     const back = el.shadowRoot.querySelector('button[part="back"]');
-    expect(back.textContent).toBe('Back');
+    expect(back.textContent).toBe('←');
+    expect(back.getAttribute('aria-label')).toBe('Back');
     expect(back.title).toBe('Back to document');
     expect(el.shadowRoot.querySelector('button[part="prev"]').disabled).toBe(true);
     expect(el.shadowRoot.querySelector('button[part="next"]').title).toBe('转发邮件.eml');

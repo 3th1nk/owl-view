@@ -73,6 +73,12 @@ export const CSS = `
 }
 .owl-toolbar .owl-doc-name { font-size: 0.82em; opacity: 0.75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .owl-toolbar-space { flex: 1; }
+.owl-toolbar .owl-nav-group { display: inline-flex; flex: none; }
+.owl-toolbar .owl-nav-group .owl-nav-btn {
+  padding: 0.3rem 0.5rem; margin-left: -1px; border-radius: 0;
+}
+.owl-toolbar .owl-nav-group .owl-nav-btn:first-child { margin-left: 0; border-radius: 6px 0 0 6px; }
+.owl-toolbar .owl-nav-group .owl-nav-btn:last-child { border-radius: 0 6px 6px 0; }
 .owl-toolbar button, .owl-pager button {
   font: inherit; line-height: 1; padding: 0.3rem 0.75rem; cursor: pointer;
   border: 1px solid var(--owl-border-color, #bbb); border-radius: 6px;
@@ -286,6 +292,14 @@ export const CSS = `
   background: var(--owl-page-bg, transparent); color: inherit;
 }
 .owl-archive-tools button:disabled { opacity: 0.4; cursor: default; }
+.owl-archive-tools .owl-archive-sort-dir {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.9em; height: 1.9em; padding: 0;
+}
+.owl-archive-sort-dir svg { display: block; width: 0.75em; height: 1.05em; }
+.owl-archive-sort-dir path { fill: currentColor; opacity: 0.3; }
+.owl-archive-sort-dir[data-dir="asc"] .owl-sort-asc,
+.owl-archive-sort-dir[data-dir="desc"] .owl-sort-desc { opacity: 1; }
 .owl-archive-tree { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .owl-archive-tree-row { display: flex; align-items: center; gap: 0.1rem; padding-left: calc(var(--owl-tree-depth, 0) * 0.85rem); }
 .owl-archive-caret {
@@ -294,10 +308,14 @@ export const CSS = `
 }
 .owl-archive-caret:disabled { cursor: default; opacity: 0.35; }
 .owl-archive-tree-btn {
-  flex: 1 1 auto; min-width: 0; text-align: left; border: none; background: transparent;
+  flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 0.35rem;
+  text-align: left; border: none; background: transparent;
   color: inherit; font: inherit; font-size: 0.9em; cursor: pointer; padding: 0.28rem 0.35rem; border-radius: 4px;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  overflow: hidden;
 }
+.owl-archive-tree-btn .owl-archive-icon { flex: none; width: 1em; height: 1em; opacity: 0.6; }
+.owl-archive-tree-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.owl-archive-tree-row > .owl-archive-meta { flex: none; padding-right: 0.15rem; font-size: 0.72em; opacity: 0.55; }
 .owl-archive-tree-btn:hover { background: var(--owl-header-bg, rgba(128,128,128,0.08)); }
 .owl-archive-tree-btn[aria-current="true"] { background: var(--owl-header-bg, rgba(128,128,128,0.14)); font-weight: 600; }
 .owl-archive-tree-empty { padding: 0.5rem; font-size: 0.85em; opacity: 0.7; }

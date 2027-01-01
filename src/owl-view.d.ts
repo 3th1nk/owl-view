@@ -41,13 +41,14 @@
 // with detail.archive = true; "owl-error" carries detail.entry for entry
 // failures). Returning from a preview restores the directory, selection and
 // scroll position; stale preview responses are aborted/ignored. The browser
-// searches the whole archive, sorts by name/size/date, shows a collapsible
-// folder tree, moves previous/next through the listed files, caches opened
-// previews per archive session and entry ID, and follows nested archives
+// searches the whole archive, sorts by name/size/date, shows folder child
+// counts and a collapsible folder tree with folder icons, moves previous/next
+// through the listed files, caches opened previews per archive session and
+// entry ID, and follows nested archives
 // (an entry ir URL that returns another archive manifest). Elements at least
 // 720px wide render a split view (sidebar + listing/preview); narrower ones
 // page between the listing and the tree. Shadow parts for theming: back,
-// prev, next, archive-bar, archive-tree-toggle, archive-up, breadcrumb,
+// nav, prev, next, archive-bar, archive-tree-toggle, archive-up, breadcrumb,
 // archive-count, archive-side, archive-search, archive-sort, archive-tree,
 // archive-tree-btn, archive-list, archive-row, attachments,
 // attachments-toggle, attachments-list.

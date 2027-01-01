@@ -170,34 +170,13 @@ function buildToolbar(ir, container, doc, opts = {}) {
     back.type = 'button';
     back.className = 'owl-back';
     back.setAttribute('part', 'back');
-    back.textContent = opts.back.label || 'Back';
+    back.textContent = '←';
+    back.setAttribute('aria-label', opts.back.label || 'Back');
     if (opts.back.title) back.title = opts.back.title;
     back.addEventListener('click', () => {
       if (typeof opts.back.onClick === 'function') opts.back.onClick();
     });
     bar.appendChild(back);
-    // Previous/next file within the listing an entry was opened from (the
-    // same display order as the listing, search results included).
-    const nav = opts.back.prevNext;
-    if (nav && (nav.hasPrev || nav.hasNext)) {
-      for (const [part, label, enabled, hint, run] of [
-        ['prev', '‹', nav.hasPrev, nav.prevName, nav.onPrev],
-        ['next', '›', nav.hasNext, nav.nextName, nav.onNext],
-      ]) {
-        const btn = doc.createElement('button');
-        btn.type = 'button';
-        btn.className = 'owl-nav-btn';
-        btn.setAttribute('part', part);
-        btn.textContent = label;
-        btn.setAttribute('aria-label', part === 'prev' ? 'previous file' : 'next file');
-        btn.title = hint || '';
-        btn.disabled = !enabled;
-        btn.addEventListener('click', () => {
-          if (typeof run === 'function') run();
-        });
-        bar.appendChild(btn);
-      }
-    }
   }
   const rawFormat = (opts.format != null && opts.format !== '')
     ? opts.format
@@ -218,6 +197,36 @@ function buildToolbar(ir, container, doc, opts = {}) {
     nameEl.textContent = name;
     nameEl.title = name;
     bar.appendChild(nameEl);
+  }
+  // Previous/next file within the listing an entry was opened from (the same
+  // display order as the listing, search results included). It renders as a
+  // joined stepper beside the document name so sibling-file navigation reads
+  // clearly apart from the standalone back arrow at the far left.
+  const nav = opts.back && opts.back.prevNext;
+  if (nav && (nav.hasPrev || nav.hasNext)) {
+    const group = doc.createElement('span');
+    group.className = 'owl-nav-group';
+    group.setAttribute('part', 'nav');
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', 'browse files');
+    for (const [part, label, enabled, hint, run] of [
+      ['prev', '‹', nav.hasPrev, nav.prevName, nav.onPrev],
+      ['next', '›', nav.hasNext, nav.nextName, nav.onNext],
+    ]) {
+      const btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.className = 'owl-nav-btn';
+      btn.setAttribute('part', part);
+      btn.textContent = label;
+      btn.setAttribute('aria-label', part === 'prev' ? 'previous file' : 'next file');
+      btn.title = hint || '';
+      btn.disabled = !enabled;
+      btn.addEventListener('click', () => {
+        if (typeof run === 'function') run();
+      });
+      group.appendChild(btn);
+    }
+    bar.appendChild(group);
   }
   if (opts.modeSwitch && Array.isArray(opts.modeSwitch.modes) && opts.modeSwitch.modes.length > 1) {
     const group = doc.createElement('div');

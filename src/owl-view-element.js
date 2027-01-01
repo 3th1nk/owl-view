@@ -30,9 +30,12 @@ function archiveIcon(doc, isDir) {
   return svg;
 }
 
-// archiveMeta appends size (files only) and modified metadata to a row.
-function archiveMeta(doc, row, entry, includeSize) {
-  if (includeSize && entry && entry.size > 0) {
+// archiveMeta appends size and modified metadata to a file row. Folder rows
+// stay metadata-free: implicit parent folders carry no entry metadata, so
+// showing a timestamp for an explicit directory entry alone would be
+// inconsistent (and folder times are not useful for navigating).
+function archiveMeta(doc, row, entry) {
+  if (entry && entry.size > 0) {
     const size = doc.createElement('span');
     size.className = 'owl-archive-meta';
     size.setAttribute('part', 'archive-meta');
@@ -46,6 +49,12 @@ function archiveMeta(doc, row, entry, includeSize) {
     modified.textContent = entry.modified;
     row.appendChild(modified);
   }
+}
+
+// archiveItemCount formats the child count shown on folder rows (listing and
+// folder tree) and in the archive count: immediate subfolders + files.
+function archiveItemCount(n) {
+  return `${n} item${n === 1 ? '' : 's'}`;
 }
 
 // The element base falls back to an inert class outside browsers, so
@@ -185,7 +194,8 @@ class OwlViewElement extends ElementBase {
     btn.type = 'button';
     btn.setAttribute('part', 'back');
     btn.className = 'owl-back';
-    btn.textContent = back.label || 'Back';
+    btn.textContent = '←';
+    btn.setAttribute('aria-label', back.label || 'Back');
     if (back.title) btn.title = back.title;
     btn.addEventListener('click', () => {
       if (typeof back.onClick === 'function') back.onClick();
@@ -1153,7 +1163,7 @@ class OwlViewElement extends ElementBase {
     }
     const dir = findArchiveDir(view.tree, view.dirPath);
     const total = dir.dirs.length + dir.files.length;
-    return `${total} item${total === 1 ? '' : 's'}`;
+    return archiveItemCount(total);
   }
 
   // _buildArchiveBar renders the archive bar: tree/list page toggle (narrow
@@ -1181,14 +1191,26 @@ class OwlViewElement extends ElementBase {
       });
       bar.appendChild(toggle);
     }
-    if (dir.path && !searching && !view.showTree) {
+    // One left arrow covers walking up the navigation path: the parent folder
+    // inside an archive, and at a nested archive's root the way back to the
+    // outer listing (same spot as the folder up button, same glyph as the
+    // preview Back button).
+    if ((dir.path || view.back) && !searching && !view.showTree) {
       const up = doc.createElement('button');
       up.type = 'button';
       up.setAttribute('part', 'archive-up');
-      up.setAttribute('aria-label', 'parent folder');
-      up.title = 'parent folder';
-      up.textContent = '↑';
-      up.addEventListener('click', () => this._archiveNavigate(view, archiveParentPath(dir.path)));
+      up.textContent = '←';
+      if (dir.path) {
+        up.setAttribute('aria-label', 'parent folder');
+        up.title = 'parent folder';
+        up.addEventListener('click', () => this._archiveNavigate(view, archiveParentPath(dir.path)));
+      } else {
+        up.setAttribute('aria-label', view.back.label || 'Back');
+        up.title = view.back.title || view.back.label || 'Back';
+        up.addEventListener('click', () => {
+          if (typeof view.back.onClick === 'function') view.back.onClick();
+        });
+      }
       bar.appendChild(up);
     }
     const crumbs = doc.createElement('nav');
@@ -1271,10 +1293,8 @@ class OwlViewElement extends ElementBase {
         hideName: this.hasAttribute('hide-name'),
         noToolbar: this.hasAttribute('no-toolbar'),
         noZoom: true,
-        back: view.back,
       });
     }
-    this._ensureBackChrome(root, doc, view.back);
     const body = doc.createElement('div');
     body.className = 'owl-archive-frame';
     body.setAttribute('part', 'archive-frame');
@@ -1340,9 +1360,20 @@ class OwlViewElement extends ElementBase {
     direction.type = 'button';
     direction.className = 'owl-archive-sort-dir';
     direction.setAttribute('part', 'archive-sort-dir');
-    direction.textContent = view.sortDir === -1 ? '↓' : '↑';
+    direction.dataset.dir = view.sortDir === -1 ? 'desc' : 'asc';
     direction.title = view.sortDir === -1 ? 'descending' : 'ascending';
     direction.setAttribute('aria-label', direction.title);
+    // Both arrows stay visible; the active direction is highlighted by CSS.
+    const sortIcon = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    sortIcon.setAttribute('viewBox', '0 0 10 14');
+    sortIcon.setAttribute('aria-hidden', 'true');
+    for (const [cls, d] of [['owl-sort-asc', 'M5 0.5 9.5 5.5H.5z'], ['owl-sort-desc', 'M5 13.5 9.5 8.5H.5z']]) {
+      const path = doc.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', d);
+      path.setAttribute('class', cls);
+      sortIcon.appendChild(path);
+    }
+    direction.appendChild(sortIcon);
     direction.disabled = view.sortKey === 'default';
     direction.addEventListener('click', () => this._archiveSort(view, view.sortKey, -view.sortDir));
     tools.append(search, sort, direction);
@@ -1373,25 +1404,37 @@ class OwlViewElement extends ElementBase {
         row.setAttribute('role', 'none');
         row.style.setProperty('--owl-tree-depth', String(depth));
         const open = !view.collapsed.has(dir.path);
+        const hasSubdirs = dir.dirs.length > 0;
         const caret = doc.createElement('button');
         caret.type = 'button';
         caret.className = 'owl-archive-caret';
         caret.setAttribute('part', 'archive-caret');
         caret.dataset.path = dir.path;
-        caret.textContent = dir.dirs.length ? (open ? '▾' : '▸') : '·';
-        caret.disabled = !dir.dirs.length;
-        caret.setAttribute('aria-label', `${open ? 'collapse' : 'expand'} ${dir.name}`);
+        // Leaf folders keep the caret slot blank (no dot); their child count
+        // distinguishes an empty folder from one that only holds files.
+        caret.textContent = hasSubdirs ? (open ? '▾' : '▸') : '';
+        caret.disabled = !hasSubdirs;
+        if (hasSubdirs) caret.setAttribute('aria-label', `${open ? 'collapse' : 'expand'} ${dir.name}`);
+        else caret.setAttribute('aria-hidden', 'true');
         caret.addEventListener('click', () => this._archiveToggleDir(view, dir.path));
         const btn = doc.createElement('button');
         btn.type = 'button';
         btn.className = 'owl-archive-tree-btn';
         btn.setAttribute('part', 'archive-tree-btn');
         btn.setAttribute('role', 'treeitem');
-        btn.textContent = dir.name;
+        btn.appendChild(archiveIcon(doc, true));
+        const nameEl = doc.createElement('span');
+        nameEl.className = 'owl-archive-tree-name';
+        nameEl.textContent = dir.name;
+        btn.appendChild(nameEl);
         btn.title = dir.path;
         if (dir.path === view.dirPath) btn.setAttribute('aria-current', 'true');
         btn.addEventListener('click', () => this._archiveNavigate(view, dir.path));
-        row.append(caret, btn);
+        const meta = doc.createElement('span');
+        meta.className = 'owl-archive-meta';
+        meta.setAttribute('part', 'archive-meta');
+        meta.textContent = archiveItemCount(dir.dirs.length + dir.files.length);
+        row.append(caret, btn, meta);
         tree.appendChild(row);
         if (open) add(dir, depth + 1);
       }
@@ -1438,7 +1481,11 @@ class OwlViewElement extends ElementBase {
       nameEl.textContent = folder.name;
       nameEl.title = folder.name;
       row.appendChild(nameEl);
-      archiveMeta(doc, row, folder.entry, false);
+      const meta = doc.createElement('span');
+      meta.className = 'owl-archive-meta';
+      meta.setAttribute('part', 'archive-meta');
+      meta.textContent = archiveItemCount(folder.dirs.length + folder.files.length);
+      row.appendChild(meta);
       row.addEventListener('click', () => this._archiveNavigate(view, folder.path));
       item.appendChild(row);
       list.appendChild(item);
@@ -1509,7 +1556,7 @@ class OwlViewElement extends ElementBase {
       if (entry.error) chip.title = entry.error;
       row.appendChild(chip);
     }
-    archiveMeta(doc, row, entry, true);
+    archiveMeta(doc, row, entry);
     if (!(entry.ir || entry.original) || !onOpen) {
       row.disabled = true;
       if (entry.error) row.title = entry.error;
