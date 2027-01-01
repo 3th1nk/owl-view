@@ -122,11 +122,13 @@ describe('owl-view attachment lists (owl-preview-manifest attachments)', () => {
     expect(paths()).toEqual(['/mail/preview.json', '/mail/body.json']);
     expect(bodyText(el)).toBe('MAIL BODY');
 
-    // The panel sits below the page area (after the body, inside the doc root).
+    // The panel sits below the content stage (after the body, inside the doc root).
     const root = el.shadowRoot.querySelector('[part="doc"]');
     const panel = el.shadowRoot.querySelector('[part="attachments"]');
     const order = Array.from(root.children);
-    expect(order.indexOf(root.querySelector('.owl-page-area'))).toBeLessThan(order.indexOf(panel));
+    const stage = root.querySelector('.owl-stage');
+    expect(order.indexOf(stage)).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf(stage)).toBeLessThan(order.indexOf(panel));
     expect(el.shadowRoot.querySelector('[part="attachments-toggle"]').textContent).toBe('Attachments (4)');
     expect(el.shadowRoot.querySelector('[part="attachments-toggle"]').getAttribute('aria-expanded')).toBe('true');
     expect(rows(el).map((r) => r.querySelector('[part="archive-name"]').textContent))

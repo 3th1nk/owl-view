@@ -355,7 +355,7 @@ describe('owl-view archive manifest browsing', () => {
     expect(calls.some((c) => c.path === '/entries/p1.json')).toBe(false);
 
     const reading = Array.from(el.shadowRoot.querySelectorAll('button[part="mode-btn"]'))
-      .find((b) => b.textContent === 'Reading');
+      .find((b) => b.getAttribute('aria-label') === 'Reading');
     reading.click();
     await waitFor(() => el.shadowRoot.querySelector('p')?.textContent === 'PDF READING');
     expect(el.getAttribute('mode')).toBe('ir');

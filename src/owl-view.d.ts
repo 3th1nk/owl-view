@@ -10,7 +10,9 @@
 // cached result exists. Flow documents (no page geometry in the IR) render
 // as one continuous page. A toolbar (parts: toolbar, badge, doc-name, mode,
 // mode-btn, tool, actions, zoom-slider, zoom-input) provides format/file info,
-// mode switching, zoom and fullscreen; arrow keys and Ctrl+wheel navigate/zoom
+// zoom and fullscreen, plus the mode switch (compact icon buttons floating at
+// the content area's top-right corner, format-specific labels in title/aria-label);
+// arrow keys and Ctrl+wheel navigate/zoom
 // when the element has focus. Attributes "hide-name" and "no-toolbar" trim the
 // chrome (live), and light-DOM children with slot="actions" are projected to
 // the toolbar's right end (dialog close button, download, ...). The standard

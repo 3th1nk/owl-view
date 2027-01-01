@@ -123,9 +123,14 @@ function renderIR(ir, container, opts = {}) {
   const ctx = { doc: ir, base: opts.base || (typeof location !== 'undefined' ? location.href : ''), d: container.ownerDocument };
   const pages = partitionPages(ir);
   const paged = pages.some((p) => p.kind !== 'flow');
+  // The stage wraps the scrollable content area so chrome overlays (the mode
+  // switch) stay pinned to its top-right corner instead of scrolling away.
+  const stage = doc.createElement('div');
+  stage.className = 'owl-stage';
   const area = doc.createElement('div');
   area.className = 'owl-page-area';
-  container.appendChild(area);
+  stage.appendChild(area);
+  container.appendChild(stage);
   const pageEls = [];
   for (const page of pages) {
     const el = renderPage(ir, page, area, ctx);
@@ -157,12 +162,43 @@ function documentName(ir) {
   }
 }
 
+// modeSwitchIcon returns the source/rendered icon of one preview-mode button:
+// code brackets for the raw original/source mode, an eye for the rendered
+// owl IR mode. Format-specific labels live in the button's title/aria-label.
+function modeSwitchIcon(doc, mode) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = doc.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('width', '12');
+  svg.setAttribute('height', '12');
+  svg.setAttribute('aria-hidden', 'true');
+  const add = (tag, attrs) => {
+    const el = doc.createElementNS(ns, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    svg.appendChild(el);
+  };
+  if (mode === 'ir') {
+    add('path', {
+      d: 'M1.5 8C3.2 5.2 5.4 4 8 4s4.8 1.2 6.5 4c-1.7 2.8-3.9 4-6.5 4S3.2 10.8 1.5 8z',
+      fill: 'none', stroke: 'currentColor', 'stroke-width': '1.3', 'stroke-linejoin': 'round',
+    });
+    add('circle', { cx: '8', cy: '8', r: '1.9', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.3' });
+  } else {
+    add('path', {
+      d: 'M5 4.5 1.5 8 5 11.5M11 4.5 14.5 8 11 11.5M9.3 3.2 6.7 12.8',
+      fill: 'none', stroke: 'currentColor', 'stroke-width': '1.4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+    });
+  }
+  return svg;
+}
+
 // buildToolbar renders the preview toolbar: format badge, document name,
 // zoom controls (slider + editable percent + reset, Ctrl+wheel over the
-// content), a fullscreen toggle when the Fullscreen API is available, and an
-// "actions" slot where the business layer can inject its own controls
-// (dialog close button, download, ...). opts.hideName drops the document
-// name; opts.noToolbar is handled by renderIR and skips the bar entirely.
+// content), a fullscreen toggle when the Fullscreen API is available, the
+// mode switch (compact icon buttons at the right end) and an "actions" slot
+// where the business layer can inject its own controls (dialog close button,
+// download, ...). opts.hideName drops the document name; opts.noToolbar is
+// handled by renderIR and skips the bar entirely.
 function buildToolbar(ir, container, doc, opts = {}) {
   const s = opts.strings || stringsFor(opts.lang);
   const bar = doc.createElement('div');
@@ -226,25 +262,6 @@ function buildToolbar(ir, container, doc, opts = {}) {
       btn.disabled = !enabled;
       btn.addEventListener('click', () => {
         if (typeof run === 'function') run();
-      });
-      group.appendChild(btn);
-    }
-    bar.appendChild(group);
-  }
-  if (opts.modeSwitch && Array.isArray(opts.modeSwitch.modes) && opts.modeSwitch.modes.length > 1) {
-    const group = doc.createElement('div');
-    group.className = 'owl-mode-switch';
-    group.setAttribute('part', 'mode');
-    group.setAttribute('role', 'group');
-    group.setAttribute('aria-label', s.previewMode);
-    for (const m of opts.modeSwitch.modes) {
-      const btn = doc.createElement('button');
-      btn.type = 'button';
-      btn.setAttribute('part', 'mode-btn');
-      btn.textContent = m.label;
-      btn.setAttribute('aria-pressed', m.id === opts.modeSwitch.current ? 'true' : 'false');
-      btn.addEventListener('click', () => {
-        if (typeof opts.modeSwitch.onSelect === 'function') opts.modeSwitch.onSelect(m.id);
       });
       group.appendChild(btn);
     }
@@ -359,6 +376,34 @@ function buildToolbar(ir, container, doc, opts = {}) {
     doc.addEventListener('fullscreenchange', sync);
     sync();
     bar.appendChild(fs);
+  }
+  // Mode switch: compact icon buttons floating at the top-right corner of
+  // the content area (over the stage, so they stay visible while content
+  // scrolls), with the format-specific label carried by title/aria-label.
+  // Keeping it out of the toolbar leaves the document name its full width.
+  if (opts.modeSwitch && Array.isArray(opts.modeSwitch.modes) && opts.modeSwitch.modes.length > 1) {
+    const group = doc.createElement('div');
+    group.className = 'owl-mode-switch';
+    group.setAttribute('part', 'mode');
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', s.previewMode);
+    for (const m of opts.modeSwitch.modes) {
+      const btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.className = 'owl-mode-btn';
+      btn.setAttribute('part', 'mode-btn');
+      btn.setAttribute('aria-pressed', m.id === opts.modeSwitch.current ? 'true' : 'false');
+      btn.setAttribute('aria-label', m.label);
+      btn.title = m.label;
+      btn.appendChild(modeSwitchIcon(doc, m.id));
+      btn.addEventListener('click', () => {
+        if (typeof opts.modeSwitch.onSelect === 'function') opts.modeSwitch.onSelect(m.id);
+      });
+      group.appendChild(btn);
+    }
+    const stage = container.querySelector('.owl-stage');
+    if (stage) stage.appendChild(group);
+    else bar.appendChild(group);
   }
   // Business-layer extension point: light-DOM children with slot="actions"
   // are projected to the right end of the toolbar (dialog close, download...).

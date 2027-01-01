@@ -103,6 +103,10 @@ export const CSS = `
 .owl-doc.owl-paged .owl-toolbar,
 .owl-doc.owl-paged .owl-tabs,
 .owl-doc.owl-paged .owl-pager { flex: none; }
+/* Content stage: relative box around the scrollable page area so floating
+   chrome (the preview-mode switch) pins to the content area's top-right
+   corner and stays visible while the area scrolls. */
+.owl-stage { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .owl-page-area {
   flex: 1 1 auto; min-height: 0; overflow: auto;
   display: grid; align-content: start;
@@ -199,13 +203,34 @@ export const CSS = `
 .owl-error { color: #b00020; }
 .owl-schema-warn { opacity: 0.7; font-size: 0.85em; margin-bottom: 0.5em; }
 /* Mode switch: only shown when a document has both an original source and an
-   IR source. Labels are format-specific (Source/Preview, Original/Reading,
-   ...) while the mode attribute/events stay format-agnostic. */
-.owl-mode-switch { display: inline-flex; flex: none; gap: 2px; }
+   IR source. Compact icon buttons (code brackets = source/original, eye =
+   rendered IR) floating at the top-right corner of the content area; the
+   format-specific label (Source/Preview, Original/Reading, ...) is the
+   tooltip/aria-label while the mode attribute/events stay format-agnostic. */
+.owl-mode-switch { display: inline-flex; flex: none; gap: 0; }
+.owl-stage > .owl-mode-switch {
+  position: absolute; top: 0.45rem; right: 0.45rem; z-index: 3;
+}
+/* The browser's native PDF viewer owns the top strip of its iframe; keep the
+   floating mode switch below that toolbar so it never covers its controls. */
+.owl-original-pdf-area + .owl-mode-switch { top: 3.6rem; }
+.owl-mode-switch button {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.9em; height: 1.9em; padding: 0; margin-left: -1px; border-radius: 0;
+  box-sizing: border-box; font: inherit; font-size: 0.88em; line-height: 1;
+  cursor: pointer; color: inherit;
+  border: 1px solid var(--owl-border-color, #bbb);
+  background: var(--owl-page-bg, #fff);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+.owl-mode-switch button:first-child { margin-left: 0; border-radius: 6px 0 0 6px; }
+.owl-mode-switch button:last-child { border-radius: 0 6px 6px 0; }
 .owl-mode-switch button[aria-pressed="true"] {
   background: var(--owl-header-bg, rgba(128,128,128,0.12));
   font-weight: 600;
 }
+.owl-mode-switch button svg { display: block; width: 0.95em; height: 0.95em; opacity: 0.7; }
+.owl-mode-switch button[aria-pressed="true"] svg { opacity: 1; }
 /* Original preview: text stays plain text (never HTML), images render through
    <img>, PDF through the browser's built-in viewer in an iframe. */
 .owl-original-area { display: block; }

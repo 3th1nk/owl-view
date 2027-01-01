@@ -194,12 +194,16 @@ Attachments stay inside the preview manifest instead of becoming a fourth kind: 
 
 A document can have an **original** source (raw bytes rendered natively) and
 an **IR** source (owl IR or a slice manifest). `mode="auto"` picks the
-format-appropriate one; the toolbar shows a format-specific switch when both
-are present. Explicit `mode="original"` / `mode="ir"` is honored or
-reported with the available options — owl-view never silently falls back to
-a different mode than the one requested.
+format-appropriate one; when both are present, a compact icon switch floats at
+the top-right corner of the content area (pinned over the scrolling content)
+and flips between them — code brackets for the original / source view and an
+eye for the rendered IR view, with the format-specific label (see the table
+below) as the button's tooltip and accessible name. Explicit
+`mode="original"` / `mode="ir"` is honored or reported with the available
+options — owl-view never silently falls back to a different mode than the
+one requested.
 
-| Format | `auto` default | Toggle labels | Original rendering |
+| Format | `auto` default | Toggle labels (tooltip / aria-label) | Original rendering |
 |---|---|---|---|
 | PDF | original | Original / Reading | browser native viewer in an `<iframe>` |
 | Images (PNG/JPEG/GIF/WebP/BMP/AVIF/SVG/ICO) | original | Original / Text | `<img>` |

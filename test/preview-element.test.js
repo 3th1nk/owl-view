@@ -82,7 +82,7 @@ function create(attrs = {}) {
 
 function modeButton(el, label) {
   return Array.from(el.shadowRoot.querySelectorAll('button[part="mode-btn"]'))
-    .find((b) => b.textContent === label);
+    .find((b) => b.getAttribute('aria-label') === label);
 }
 
 beforeEach(() => {
@@ -127,8 +127,18 @@ describe('owl-view preview manifest basics', () => {
     expect(pre.textContent).toBe('line one\nline two');
     expect(el.shadowRoot.querySelector('span[part="badge"]').textContent).toBe('TXT');
     expect(el.shadowRoot.querySelector('span[part="doc-name"]').textContent).toBe('notes.txt');
-    expect(Array.from(el.shadowRoot.querySelectorAll('button[part="mode-btn"]')).map((b) => b.textContent))
-      .toEqual(['Original', 'Reading']);
+    const modeBtns = Array.from(el.shadowRoot.querySelectorAll('button[part="mode-btn"]'));
+    expect(modeBtns.map((b) => b.getAttribute('aria-label'))).toEqual(['Original', 'Reading']);
+    expect(modeBtns.map((b) => b.title)).toEqual(['Original', 'Reading']);
+    expect(modeBtns.every((b) => b.textContent === '' && b.querySelector('svg'))).toBe(true);
+    // Compact icon switch floats at the content area's top-right corner
+    // (inside the stage), not in the toolbar, so the document name keeps the
+    // toolbar's left-side width.
+    const toolbar = el.shadowRoot.querySelector('[part="toolbar"]');
+    const stage = el.shadowRoot.querySelector('.owl-stage');
+    expect(toolbar.querySelector('[part="mode"]')).toBeNull();
+    expect(el.shadowRoot.querySelector('[part="mode"]').parentElement).toBe(stage);
+    expect(stage.querySelector('.owl-page-area')).toBeTruthy();
     expect(modeButton(el, 'Original').getAttribute('aria-pressed')).toBe('true');
 
     modeButton(el, 'Reading').click();
@@ -160,9 +170,8 @@ describe('owl-view preview manifest basics', () => {
     expect(frame).toBeTruthy();
     expect(new URL(frame.src).pathname).toBe('/doc.pdf');
     expect(calls.some((c) => c.path === '/ir.json')).toBe(false);
-    expect(Array.from(el.shadowRoot.querySelectorAll('button[part="mode-btn"]')).map((b) => b.textContent))
+    expect(Array.from(el.shadowRoot.querySelectorAll('button[part="mode-btn"]')).map((b) => b.getAttribute('aria-label')))
       .toEqual(['Original', 'Reading']);
-
     modeButton(el, 'Reading').click();
     await waitFor(() => el.shadowRoot.querySelector('p')?.textContent === 'PDF reading');
     expect(calls.some((c) => c.path === '/ir.json')).toBe(true);

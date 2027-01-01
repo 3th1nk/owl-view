@@ -701,10 +701,13 @@ class OwlViewElement extends ElementBase {
     if (!ctx.isCurrent()) return null;
     const doc = this._resetShadow();
     const root = this._newRoot(doc, true);
+    const stage = doc.createElement('div');
+    stage.className = 'owl-stage';
     const area = doc.createElement('div');
     area.className = 'owl-page-area owl-original-area';
     area.setAttribute('part', 'original');
-    root.appendChild(area);
+    stage.appendChild(area);
+    root.appendChild(stage);
     if (kind === 'pdf') {
       const frame = doc.createElement('iframe');
       frame.className = 'owl-original-pdf';
@@ -808,9 +811,12 @@ class OwlViewElement extends ElementBase {
 
     root.classList.add('owl-paged');
     root.tabIndex = 0;
+    const stage = doc.createElement('div');
+    stage.className = 'owl-stage';
     const area = doc.createElement('div');
     area.className = 'owl-page-area';
-    root.appendChild(area);
+    stage.appendChild(area);
+    root.appendChild(stage);
 
     // One shell per entry, upfront: slide and fixed-layout page frames get
     // their aspect ratio from the manifest's page facts so layout is stable
