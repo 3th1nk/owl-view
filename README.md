@@ -5,7 +5,7 @@ IR JSON — the structured document data produced by `owl -format json` or the
 `owl.MarshalJSON` API — in the browser.
 
 The rendered contract is owl's IR schema
-([docs/ir-schema.md](https://github.com/3th1nk/owl/blob/v0.1.0/docs/ir-schema.md),
+([docs/ir-schema.md](https://github.com/3th1nk/owl/blob/v0.2.0/docs/ir-schema.md),
 pinned to the owl release; see the version matrix below):
 a node pool with body-layer blocks (titles, paragraphs, lists, tables, images,
 code, formulas), block styles, and page facts. owl-view turns that into
@@ -37,7 +37,7 @@ only registers in a browser context.
 **CDN** (jsdelivr/unpkg serve the npm package):
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/npm/@3th1nk/owl-view@0.1/src/owl-view.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@3th1nk/owl-view@0.2/src/owl-view.js"></script>
 ```
 
 The CDN serves the whole package, so the entry's relative imports of its
@@ -67,7 +67,7 @@ granular bypass-2FA token (`npm config set
 `npm publish --registry=https://registry.npmjs.org`; mirror registries do
 not serve auth) — but npm sunsets bypass tokens on 2027-02-28, so prefer the
 workflow. Version the package in lockstep with the IR schema matrix below
-(0.1.x targets schema 1).
+(0.2.x targets schema 1).
 
 ## Using with frameworks
 
@@ -458,6 +458,7 @@ version than the component supports render with a notice.
 
 | owl-view | owl IR schema | owl release |
 |---|---|---|
+| 0.2.x | schema 1 | v0.2.0 |
 | 0.1.x | schema 1 | v0.1.0 |
 
 ## Rendering scope
