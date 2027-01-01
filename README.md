@@ -45,8 +45,8 @@ sibling modules resolve alongside it.
 
 **Direct download**: copy the `src/` modules together — `owl-view.js` (the
 entry), `owl-view-element.js`, `ir-render.js`, `formula.js`, `manifests.js`,
-`styles.js` — plus `src/owl-view.d.ts` for TypeScript editors, into one
-directory on any static server and reference the entry with
+`styles.js`, `i18n.js` — plus `src/owl-view.d.ts` for TypeScript editors, into
+one directory on any static server and reference the entry with
 `<script type="module">`. Its relative imports resolve within that directory;
 no build step is needed.
 
@@ -125,9 +125,30 @@ Attributes:
 | `hide-name` | Drop the document name from the toolbar (e.g. when the business layer shows its own title). |
 | `no-toolbar` | Render without the toolbar entirely (pure content; tabs/pager still work). |
 | `theme` | `light` (default) / `dark` / `auto` (follow the OS preference). Only swaps the default palette — explicit custom properties still override it, and changing it never re-renders. |
+| `lang` | UI language for the component chrome (`en` / `zh` built in; see Localization). Defaults to the nearest ancestor or document `lang`, else English; changing it re-renders live without refetching. |
 
 The presentation attributes re-render live when toggled, for both `src` and
 `setData` usage.
+
+## Localization
+
+The component chrome ships in English and Simplified Chinese. The standard HTML `lang` attribute selects the table — on the element itself or inherited from the nearest ancestor / `<html>`; missing or unsupported tags fall back to English. Changing `lang` re-renders the chrome live without refetching.
+
+```html
+<owl-view src="report.json" lang="zh-CN"></owl-view>
+```
+
+Built-in messages cover the toolbar controls and mode buttons, the archive browser (search, sort, folder tree, breadcrumbs, counts, empty states), attachments, status chips and error messages. `resolvePreviewPlan({ ..., lang })` and `renderIR(ir, container, { lang })` accept the same tag. Add or override a locale with `registerLocale(lang, messages)` — values are strings or functions; keys not supplied inherit from the closest existing table (or English):
+
+```js
+import { registerLocale } from '@3th1nk/owl-view';
+registerLocale('ja', {
+  searchPlaceholder: '検索',
+  itemCount: (n) => `${n} 件`,
+});
+```
+
+The full key set and built-in tables live in `src/i18n.js`.
 
 Programmatic use (avoids fetch/CORS — hand the JSON over from your own
 backend call):
@@ -393,8 +414,8 @@ IR JSON is dominated by repetitive cell grids and compresses extremely well —
 serve it with gzip or brotli enabled (nginx: `gzip on; gzip_types
 application/json;`, Caddy and most cloud load balancers do this by default).
 Measured on the demo fixtures: the xlsx IR drops 35.3 KB → 3.3 KB (-91%),
-the pptx IR 24.7 KB → 3.7 KB (-85%), and the six component modules (167 KB
-raw, imported as six files) land at about 47 KB gzip / 40 KB brotli in total
+the pptx IR 24.7 KB → 3.7 KB (-85%), and the seven component modules (177 KB
+raw, imported as seven files) land at about 50 KB gzip / 43 KB brotli in total
 (-72% / -76%); sliced payloads shrink the same way, so a worksheet slice that
 decodes to a few KB crosses the network at a fraction of that. The browser
 decompresses transparently — nothing changes in owl-view.

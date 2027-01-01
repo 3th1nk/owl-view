@@ -5,7 +5,10 @@
 <title>owl-view demo</title>
 <style>
   body { max-width: 960px; margin: 2rem auto; padding: 0 1rem; font-family: system-ui, sans-serif; }
-  h1 { margin-bottom: 0.4rem; }
+  .demo-head { display: flex; align-items: baseline; gap: 1rem; }
+  .demo-head h1 { margin-bottom: 0.4rem; }
+  .demo-lang { margin-left: auto; font-size: 0.85em; opacity: 0.8; }
+  .demo-lang select { font: inherit; margin-left: 0.35rem; }
   .intro { margin-top: 0; }
   .intro p { margin: 0.35rem 0; }
   .intro ul { margin: 0.35rem 0; padding-left: 1.2rem; opacity: 0.85; font-size: 0.92em; }
@@ -50,7 +53,15 @@
 </style>
 </head>
 <body>
-<h1>owl-view demo</h1>
+<div class="demo-head">
+  <h1>owl-view demo</h1>
+  <label class="demo-lang">UI language
+    <select id="ui-lang">
+      <option value="en">English</option>
+      <option value="zh-CN">中文</option>
+    </select>
+  </label>
+</div>
 <div class="intro">
   <p>owl-view is a read-only preview component for business systems: owl parses documents into IR JSON, the component renders it. Nine formats (XLSX/DOCX/PPTX/ODT/DOC/PPT/XLS/XLSB/OFD) share one set of interactions. Sample documents use Chinese business content on purpose — that is the CJK rendering owl-view is built to handle.</p>
   <p>The preview shell ships ready-made — the business layer writes no control code:</p>
@@ -235,8 +246,10 @@
     });
   });
   document.getElementById('close-preview').addEventListener('click', () => dialog.close());
+  const langSelect = document.getElementById('ui-lang');
+  langSelect.addEventListener('change', () => view.setAttribute('lang', langSelect.value));
 </script>
 
-<script type="module" src="../src/owl-view.js?v=5"></script>
+<script type="module" src="../src/owl-view.js?v=6"></script>
 </body>
 </html>

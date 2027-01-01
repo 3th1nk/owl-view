@@ -40,6 +40,7 @@
 // <owl-view> custom element and re-exports the public API. The implementation
 // lives in sibling native ES modules (no build step, zero dependencies):
 //   formula.js            spreadsheet formula engine
+//   i18n.js               UI strings (en built in, zh; registerLocale)
 //   ir-render.js          renderIR, page partitioning, preview chrome builders
 //   manifests.js          format profiles and preview/archive manifest protocols
 //   owl-view-element.js   the <owl-view> custom element
@@ -50,3 +51,4 @@ export { OwlViewElement } from './owl-view-element.js';
 export { SUPPORTED_SCHEMA, renderIR, partitionPages, resolveStyleRefs } from './ir-render.js';
 export { evalFormula, formatWithPattern, tokenizeFormula } from './formula.js';
 export { resolvePreviewPlan, resolvePreviewManifest, decodeText, resolveArchiveManifest, buildArchiveTree } from './manifests.js';
+export { registerLocale } from './i18n.js';

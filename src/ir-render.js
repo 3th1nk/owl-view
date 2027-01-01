@@ -2,6 +2,7 @@
 // preview chrome builders (toolbar, pager/tabs, media resolution).
 
 import { evalFormula, formatWithPattern, parseNumericText, columnLabel } from './formula.js';
+import { stringsFor } from './i18n.js';
 
 const SUPPORTED_SCHEMA = 1;
 
@@ -101,12 +102,13 @@ function appendLinkedText(el, text, links) {
 // as-is — e.g. inside a dialog — without adding its own controls.
 function renderIR(ir, container, opts = {}) {
   const doc = container.ownerDocument;
+  const s = opts.strings || stringsFor(opts.lang);
   container.innerHTML = '';
   if (!ir || !Array.isArray(ir.nodes)) {
     const err = doc.createElement('div');
     err.className = 'owl-error';
     err.setAttribute('part', 'error');
-    err.textContent = 'owl-view: data is not an owl IR document';
+    err.textContent = s.notIRDocument;
     container.appendChild(err);
     return container;
   }
@@ -114,7 +116,7 @@ function renderIR(ir, container, opts = {}) {
     const warn = doc.createElement('div');
     warn.className = 'owl-schema-warn';
     warn.setAttribute('part', 'schema-warn');
-    warn.textContent = `Rendered by owl-view for IR schema ${SUPPORTED_SCHEMA}; document is schema ${ir.schema} (newer fields may be omitted).`;
+    warn.textContent = s.schemaWarning(SUPPORTED_SCHEMA, ir.schema);
     container.appendChild(warn);
   }
   resolveStyleRefs(ir);
@@ -134,10 +136,10 @@ function renderIR(ir, container, opts = {}) {
   container.classList.add('owl-paged');
   if (paged) {
     container.tabIndex = 0; // keyboard navigation target
-    buildNav(ir, container, pages, pageEls, doc);
+    buildNav(ir, container, pages, pageEls, doc, s);
   }
   if (!opts.noToolbar) {
-    buildToolbar(ir, container, doc, opts);
+    buildToolbar(ir, container, doc, { ...opts, strings: opts.strings || s });
   }
   return container;
 }
@@ -162,6 +164,7 @@ function documentName(ir) {
 // (dialog close button, download, ...). opts.hideName drops the document
 // name; opts.noToolbar is handled by renderIR and skips the bar entirely.
 function buildToolbar(ir, container, doc, opts = {}) {
+  const s = opts.strings || stringsFor(opts.lang);
   const bar = doc.createElement('div');
   bar.className = 'owl-toolbar';
   bar.setAttribute('part', 'toolbar');
@@ -171,7 +174,7 @@ function buildToolbar(ir, container, doc, opts = {}) {
     back.className = 'owl-back';
     back.setAttribute('part', 'back');
     back.textContent = '←';
-    back.setAttribute('aria-label', opts.back.label || 'Back');
+    back.setAttribute('aria-label', opts.back.label || s.back);
     if (opts.back.title) back.title = opts.back.title;
     back.addEventListener('click', () => {
       if (typeof opts.back.onClick === 'function') opts.back.onClick();
@@ -208,7 +211,7 @@ function buildToolbar(ir, container, doc, opts = {}) {
     group.className = 'owl-nav-group';
     group.setAttribute('part', 'nav');
     group.setAttribute('role', 'group');
-    group.setAttribute('aria-label', 'browse files');
+    group.setAttribute('aria-label', s.browseFiles);
     for (const [part, label, enabled, hint, run] of [
       ['prev', '‹', nav.hasPrev, nav.prevName, nav.onPrev],
       ['next', '›', nav.hasNext, nav.nextName, nav.onNext],
@@ -218,7 +221,7 @@ function buildToolbar(ir, container, doc, opts = {}) {
       btn.className = 'owl-nav-btn';
       btn.setAttribute('part', part);
       btn.textContent = label;
-      btn.setAttribute('aria-label', part === 'prev' ? 'previous file' : 'next file');
+      btn.setAttribute('aria-label', part === 'prev' ? s.previousFile : s.nextFile);
       btn.title = hint || '';
       btn.disabled = !enabled;
       btn.addEventListener('click', () => {
@@ -233,7 +236,7 @@ function buildToolbar(ir, container, doc, opts = {}) {
     group.className = 'owl-mode-switch';
     group.setAttribute('part', 'mode');
     group.setAttribute('role', 'group');
-    group.setAttribute('aria-label', 'preview mode');
+    group.setAttribute('aria-label', s.previewMode);
     for (const m of opts.modeSwitch.modes) {
       const btn = doc.createElement('button');
       btn.type = 'button';
@@ -263,7 +266,7 @@ function buildToolbar(ir, container, doc, opts = {}) {
   slider.max = '300';
   slider.step = '5';
   slider.value = '100';
-  slider.setAttribute('aria-label', 'zoom');
+  slider.setAttribute('aria-label', s.zoom);
   slider.addEventListener('input', () => apply(Number(slider.value) / 100));
   const input = doc.createElement('input');
   input.className = 'owl-zoom-input';
@@ -271,7 +274,7 @@ function buildToolbar(ir, container, doc, opts = {}) {
   input.type = 'text';
   input.inputMode = 'decimal';
   input.value = '100%';
-  input.setAttribute('aria-label', 'zoom percent');
+  input.setAttribute('aria-label', s.zoomPercent);
   const apply = (z) => {
     if (applying) return;
     applying = true;
@@ -300,8 +303,8 @@ function buildToolbar(ir, container, doc, opts = {}) {
   const reset = doc.createElement('button');
   reset.setAttribute('part', 'tool');
   reset.type = 'button';
-  reset.title = 'reset zoom to 100%';
-  reset.setAttribute('aria-label', 'reset zoom to 100%');
+  reset.title = s.resetZoom;
+  reset.setAttribute('aria-label', s.resetZoom);
   const resetIcon = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
   resetIcon.setAttribute('viewBox', '0 0 24 24');
   resetIcon.setAttribute('width', '13');
@@ -337,14 +340,14 @@ function buildToolbar(ir, container, doc, opts = {}) {
     const fs = doc.createElement('button');
     fs.setAttribute('part', 'tool');
     fs.type = 'button';
-    fs.setAttribute('aria-label', 'toggle fullscreen');
+    fs.setAttribute('aria-label', s.toggleFullscreen);
     fs.appendChild(fsIcon(false));
     // :fullscreen matching is immune to fullscreenElement retargeting inside
     // shadow trees; exit whenever any fullscreen is active.
     const sync = () => {
       const active = container.matches(':fullscreen');
       fs.replaceChildren(fsIcon(active));
-      fs.title = active ? 'exit fullscreen' : 'fullscreen';
+      fs.title = active ? s.exitFullscreen : s.fullscreen;
     };
     fs.addEventListener('click', () => {
       if (doc.fullscreenElement) {
@@ -370,7 +373,7 @@ function buildToolbar(ir, container, doc, opts = {}) {
 // buildNav wires page switching: slides get a ‹ n/N › pager, worksheets get
 // Excel-style sheet tabs; both share keyboard navigation (arrows, PageUp/
 // PageDown, Home/End on the focused container).
-function buildNav(ir, container, pages, pageEls, doc) {
+function buildNav(ir, container, pages, pageEls, doc, s = stringsFor()) {
   const sheetPages = pages.some((p) => p.kind === 'sheet');
   let current = 0;
   const setStatus = () => {
@@ -406,7 +409,7 @@ function buildNav(ir, container, pages, pageEls, doc) {
       tab.type = 'button';
       tab.setAttribute('role', 'tab');
       tab.setAttribute('part', 'tab');
-      tab.textContent = page.label || `sheet-${idx + 1}`;
+      tab.textContent = page.label || s.sheetFallback(idx + 1);
       tab.addEventListener('click', () => show(idx));
       bar.appendChild(tab);
     });
@@ -420,7 +423,7 @@ function buildNav(ir, container, pages, pageEls, doc) {
     prev.setAttribute('part', 'pager-btn');
     prev.type = 'button';
     prev.textContent = '‹';
-    prev.setAttribute('aria-label', 'previous page');
+    prev.setAttribute('aria-label', s.previousPage);
     statusEl = doc.createElement('span');
     statusEl.className = 'owl-pager-status';
     statusEl.setAttribute('part', 'pager-status');
@@ -428,7 +431,7 @@ function buildNav(ir, container, pages, pageEls, doc) {
     next.setAttribute('part', 'pager-btn');
     next.type = 'button';
     next.textContent = '›';
-    next.setAttribute('aria-label', 'next page');
+    next.setAttribute('aria-label', s.nextPage);
     prev.addEventListener('click', () => goto(-1));
     next.addEventListener('click', () => goto(1));
     bar.append(prev, statusEl, next);

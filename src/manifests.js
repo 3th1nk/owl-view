@@ -2,6 +2,8 @@
 // owl-preview-manifest / owl-archive-manifest normalization, MIME/format
 // mapping and the archive listing helpers (tree, sort, search).
 
+import { stringsFor } from './i18n.js';
+
 // ---------------------------------------------------------------------------
 // Preview modes and source selection.
 //
@@ -87,42 +89,44 @@ function formatFromName(name) {
   return normalizeFormat(tail.slice(dot + 1));
 }
 
+// Label values are i18n message keys; resolvePreviewPlan localizes them.
 function formatProfile(format) {
   if (!format) {
-    return { category: 'unknown', originalKind: null, prefer: 'ir', labels: { original: 'Original', ir: 'Content' } };
+    return { category: 'unknown', originalKind: null, prefer: 'ir', labels: { original: 'labelOriginal', ir: 'labelContent' } };
   }
   if (format === 'pdf') {
-    return { category: 'pdf', originalKind: 'pdf', prefer: 'original', labels: { original: 'Original', ir: 'Reading' } };
+    return { category: 'pdf', originalKind: 'pdf', prefer: 'original', labels: { original: 'labelOriginal', ir: 'labelReading' } };
   }
   if (IMAGE_FORMATS.has(format)) {
-    return { category: 'image', originalKind: 'image', prefer: 'original', labels: { original: 'Original', ir: 'Text' } };
+    return { category: 'image', originalKind: 'image', prefer: 'original', labels: { original: 'labelOriginal', ir: 'labelText' } };
   }
   if (MARKDOWN_FORMATS.has(format)) {
-    return { category: 'markdown', originalKind: 'text', prefer: 'ir', labels: { original: 'Source', ir: 'Preview' } };
+    return { category: 'markdown', originalKind: 'text', prefer: 'ir', labels: { original: 'labelSource', ir: 'labelPreview' } };
   }
   if (HTML_FORMATS.has(format)) {
-    return { category: 'html', originalKind: 'text', prefer: 'ir', labels: { original: 'Source', ir: 'Content' } };
+    return { category: 'html', originalKind: 'text', prefer: 'ir', labels: { original: 'labelSource', ir: 'labelContent' } };
   }
   if (CSV_FORMATS.has(format)) {
-    return { category: 'csv', originalKind: 'text', prefer: 'ir', labels: { original: 'Source', ir: 'Table' } };
+    return { category: 'csv', originalKind: 'text', prefer: 'ir', labels: { original: 'labelSource', ir: 'labelTable' } };
   }
   if (TEXT_FORMATS.has(format) && format !== 'json' && format !== 'xml' && format !== 'yaml' && format !== 'toml') {
-    return { category: 'text', originalKind: 'text', prefer: 'original', labels: { original: 'Original', ir: 'Reading' } };
+    return { category: 'text', originalKind: 'text', prefer: 'original', labels: { original: 'labelOriginal', ir: 'labelReading' } };
   }
   if (format === 'json' || format === 'xml' || format === 'yaml' || format === 'toml') {
-    return { category: 'data', originalKind: 'text', prefer: 'original', labels: { original: 'Source', ir: 'Content' } };
+    return { category: 'data', originalKind: 'text', prefer: 'original', labels: { original: 'labelSource', ir: 'labelContent' } };
   }
   // Archives preview as their file listing (the ir URL is an archive manifest).
   if (ARCHIVE_FORMATS.has(format)) {
-    return { category: 'archive', originalKind: null, prefer: 'ir', labels: { original: 'Original', ir: 'Files' } };
+    return { category: 'archive', originalKind: null, prefer: 'ir', labels: { original: 'labelOriginal', ir: 'labelFiles' } };
   }
   // Office/OFD/EPUB/email and unknown formats need owl IR.
-  return { category: 'ir', originalKind: null, prefer: 'ir', labels: { original: 'Original', ir: 'Content' } };
+  return { category: 'ir', originalKind: null, prefer: 'ir', labels: { original: 'labelOriginal', ir: 'labelContent' } };
 }
 
 // resolvePreviewPlan decides which source mode to render for a format and
 // reports why an explicitly requested mode is unavailable.
 export function resolvePreviewPlan(input = {}) {
+  const s = stringsFor(input.lang);
   const mode = String(input.mode || 'auto').toLowerCase();
   const format = normalizeFormat(input.format) || formatFromMime(input.mime) || formatFromName(input.name);
   const profile = formatProfile(format);
@@ -133,7 +137,7 @@ export function resolvePreviewPlan(input = {}) {
   const modes = [];
   if (canOriginal) modes.push('original');
   if (canIR) modes.push('ir');
-  const labels = { ...profile.labels };
+  const labels = { original: s[profile.labels.original], ir: s[profile.labels.ir] };
   const base = {
     format,
     category: profile.category,
@@ -144,31 +148,31 @@ export function resolvePreviewPlan(input = {}) {
     error: null,
   };
   if (!['auto', 'original', 'ir'].includes(mode)) {
-    base.error = `owl-view: unknown mode "${input.mode}" (expected auto, original, or ir)`;
+    base.error = s.unknownMode(input.mode);
     return base;
   }
-  const upper = format ? format.toUpperCase() : 'this format';
+  const upper = format ? format.toUpperCase() : s.thisFormat;
   let selected = null;
   if (mode === 'auto') {
     const order = profile.prefer === 'ir' ? ['ir', 'original'] : ['original', 'ir'];
     selected = order.find((m) => modes.includes(m)) || null;
     if (!selected) {
       base.error = (hasOriginal && !canOriginal)
-        ? `owl-view: no IR preview source for ${upper}; provide an owl-preview-manifest with an "ir" URL or point src at IR JSON`
-        : `owl-view: no preview source is available for ${upper}`;
+        ? s.noIRSource(upper)
+        : s.noPreviewSource(upper);
       return base;
     }
   } else if (modes.includes(mode)) {
     selected = mode;
   } else if (mode === 'original') {
     base.error = !hasOriginal
-      ? `owl-view: original preview is unavailable for ${upper}; no original source was provided${canIR ? ' (IR preview is available)' : ''}`
-      : `owl-view: original preview is not supported for ${upper}${canIR ? ' (IR preview is available)' : ''}`;
+      ? s.originalUnavailable(upper, canIR)
+      : s.originalUnsupported(upper, canIR);
     return base;
   } else {
     base.error = profile.originalKind === null
-      ? `owl-view: no IR preview source for ${upper}; provide an owl-preview-manifest with an "ir" URL or point src at IR JSON`
-      : `owl-view: IR preview is unavailable for ${upper}; no IR source was provided${canOriginal ? ' (original preview is available)' : ''}`;
+      ? s.noIRSource(upper)
+      : s.irUnavailable(upper, canOriginal);
     return base;
   }
   base.mode = selected;
@@ -311,21 +315,22 @@ function formatArchiveSize(bytes) {
   return i === 0 ? `${Math.round(value)} B` : `${value >= 10 ? value.toFixed(0) : value.toFixed(1)} ${units[i]}`;
 }
 
-function archiveEntryStatus(entry) {
+function archiveEntryStatus(entry, lang = 'en') {
+  const s = stringsFor(lang);
   const raw = typeof entry.status === 'string' ? entry.status.trim() : '';
   const key = raw.toLowerCase();
   if (key && key !== 'ok') {
     const map = {
-      encrypted: 'Encrypted', password: 'Encrypted',
-      unsupported: 'Unsupported',
-      too_large: 'Too large', oversized: 'Too large', size_limit: 'Too large',
-      corrupt: 'Corrupt', damaged: 'Corrupt',
-      error: 'Error', failed: 'Error',
+      encrypted: s.statusEncrypted, password: s.statusEncrypted,
+      unsupported: s.statusUnsupported,
+      too_large: s.statusTooLarge, oversized: s.statusTooLarge, size_limit: s.statusTooLarge,
+      corrupt: s.statusCorrupt, damaged: s.statusCorrupt,
+      error: s.statusError, failed: s.statusError,
     };
     return map[key] || raw;
   }
-  if (entry.encrypted) return 'Encrypted';
-  if (!entry.isDir && !entry.ir && !entry.original) return 'No preview';
+  if (entry.encrypted) return s.statusEncrypted;
+  if (!entry.isDir && !entry.ir && !entry.original) return s.statusNoPreview;
   return '';
 }
 

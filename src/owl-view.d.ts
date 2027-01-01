@@ -13,7 +13,10 @@
 // mode switching, zoom and fullscreen; arrow keys and Ctrl+wheel navigate/zoom
 // when the element has focus. Attributes "hide-name" and "no-toolbar" trim the
 // chrome (live), and light-DOM children with slot="actions" are projected to
-// the toolbar's right end (dialog close button, download, ...).
+// the toolbar's right end (dialog close button, download, ...). The standard
+// HTML "lang" attribute selects the UI language (built in: en, zh; falls back
+// to the nearest ancestor/document lang, then English) and re-renders live;
+// registerLocale() adds locales or overrides individual messages.
 //
 // Preview modes: src points at an IR document, a manifest, or raw file bytes
 // when the format attribute is set. Manifest kinds: owl-preview-manifest
@@ -180,6 +183,8 @@ export interface PreviewPlanInput {
   hasOriginal?: boolean;
   hasIR?: boolean;
   mode?: PreviewMode | string;
+  /** UI language for mode labels and error messages (default: English). */
+  lang?: string;
 }
 
 export interface PreviewPlan {
@@ -296,6 +301,8 @@ export interface RenderOptions {
   /** Optional format/name overrides (used by preview manifests). */
   format?: string;
   name?: string;
+  /** UI language for chrome labels and messages (default: English). */
+  lang?: string;
 }
 
 /**
@@ -319,6 +326,16 @@ export declare class OwlViewElement extends HTMLElement {
   /** Renders a slice manifest with per-entry lazy loading; returns the content root. */
   loadManifest(manifest: OwlSliceManifest, src: string): Promise<HTMLElement | null>;
 }
+
+/** A localized message: a string or a function receiving the same arguments as the built-in entry. */
+export type OwlViewMessage = string | ((...args: any[]) => string);
+
+/**
+ * Adds a locale or overrides individual UI messages (keys match src/i18n.js;
+ * missing keys fall back to the closest existing table or English). Example:
+ * registerLocale('ja', { searchPlaceholder: '検索', itemCount: (n) => `${n} 件` }).
+ */
+export declare function registerLocale(lang: string, messages: Record<string, OwlViewMessage>): void;
 
 /** Resolves the preview mode for a format/source pair or reports why it is unavailable. */
 export declare function resolvePreviewPlan(input?: PreviewPlanInput): PreviewPlan;

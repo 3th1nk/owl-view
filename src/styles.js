@@ -64,7 +64,7 @@ export const CSS = `
 .owl-loading { opacity: 0.6; padding: 1rem; font-size: 0.9em; }
 /* Toolbar: format badge, document name, zoom controls, fullscreen */
 .owl-toolbar { display: flex; align-items: center; gap: 0.55rem; margin: 0 0 0.5rem; }
-.owl-toolbar button { font-size: 0.88em; }
+.owl-toolbar button { font-size: 0.88em; white-space: nowrap; }
 .owl-toolbar slot[name='actions'] { display: contents; }
 .owl-toolbar .owl-badge {
   font-size: 0.7em; font-weight: 700; letter-spacing: 0.06em;
@@ -201,7 +201,7 @@ export const CSS = `
 /* Mode switch: only shown when a document has both an original source and an
    IR source. Labels are format-specific (Source/Preview, Original/Reading,
    ...) while the mode attribute/events stay format-agnostic. */
-.owl-mode-switch { display: inline-flex; gap: 2px; }
+.owl-mode-switch { display: inline-flex; flex: none; gap: 2px; }
 .owl-mode-switch button[aria-pressed="true"] {
   background: var(--owl-header-bg, rgba(128,128,128,0.12));
   font-weight: 600;
@@ -227,7 +227,7 @@ export const CSS = `
 .owl-archive-bar button {
   font: inherit; line-height: 1; padding: 0.3rem 0.65rem; cursor: pointer;
   border: 1px solid var(--owl-border-color, #bbb); border-radius: 6px;
-  background: var(--owl-page-bg, transparent); color: inherit;
+  background: var(--owl-page-bg, transparent); color: inherit; white-space: nowrap;
 }
 .owl-archive-bar button:disabled { opacity: 0.4; cursor: default; }
 .owl-breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 0.15rem; min-width: 0; flex: 1 1 auto; }

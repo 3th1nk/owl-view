@@ -2,6 +2,7 @@
 // loading, preview/archive/attachment views, the navigation stack and layout.
 
 import { CSS } from './styles.js';
+import { stringsFor } from './i18n.js';
 import {
   renderIR, documentName, buildToolbar, resolveStyleRefs, partitionPages, createPageShell, fillPage,
 } from './ir-render.js';
@@ -51,19 +52,13 @@ function archiveMeta(doc, row, entry) {
   }
 }
 
-// archiveItemCount formats the child count shown on folder rows (listing and
-// folder tree) and in the archive count: immediate subfolders + files.
-function archiveItemCount(n) {
-  return `${n} item${n === 1 ? '' : 's'}`;
-}
-
 // The element base falls back to an inert class outside browsers, so
 // importing the module for SSR is safe: the class is defined (and the named
 // export exists) everywhere, while registration below stays browser-only.
 const ElementBase = typeof HTMLElement !== 'undefined' ? HTMLElement : class {};
 
 class OwlViewElement extends ElementBase {
-  static get observedAttributes() { return ['src', 'format', 'mode', 'charset', 'hide-name', 'no-toolbar', 'theme']; }
+  static get observedAttributes() { return ['src', 'format', 'mode', 'charset', 'hide-name', 'no-toolbar', 'theme', 'lang']; }
 
   connectedCallback() {
     if (!this.shadowRoot) {
@@ -117,6 +112,33 @@ class OwlViewElement extends ElementBase {
     }
   }
 
+  // _lang resolves the UI language: the element's own lang attribute, then
+  // the nearest ancestor lang, then <html lang>, else English.
+  _lang() {
+    const own = this.getAttribute('lang');
+    if (own) return own;
+    for (let el = this.parentElement; el; el = el.parentElement) {
+      const lang = el.getAttribute && el.getAttribute('lang');
+      if (lang) return lang;
+    }
+    const docLang = typeof document !== 'undefined' && document.documentElement
+      ? document.documentElement.getAttribute('lang') : '';
+    return docLang || 'en';
+  }
+
+  _strings() {
+    return stringsFor(this._lang());
+  }
+
+  // Back descriptors store i18n keys (labelKey/titleKey); resolve them at
+  // render time so a live lang change relabels cached views too.
+  _localizeBack(back, s = this._strings()) {
+    if (!back) return null;
+    const label = back.labelKey ? s[back.labelKey] : back.label;
+    const title = back.titleKey ? s[back.titleKey] : back.title;
+    return { ...back, label: label || s.back, title: title || '' };
+  }
+
   _absURL(ref) {
     const base = typeof location !== 'undefined' ? location.href : undefined;
     return resolveURL(ref, base);
@@ -150,7 +172,7 @@ class OwlViewElement extends ElementBase {
     const loading = doc.createElement('div');
     loading.className = 'owl-loading';
     loading.setAttribute('part', 'loading');
-    loading.textContent = 'Loading …';
+    loading.textContent = this._strings().loading;
     this.shadowRoot.appendChild(loading);
   }
 
@@ -195,7 +217,7 @@ class OwlViewElement extends ElementBase {
     btn.setAttribute('part', 'back');
     btn.className = 'owl-back';
     btn.textContent = '←';
-    btn.setAttribute('aria-label', back.label || 'Back');
+    btn.setAttribute('aria-label', back.label || this._strings().back);
     if (back.title) btn.title = back.title;
     btn.addEventListener('click', () => {
       if (typeof back.onClick === 'function') back.onClick();
@@ -213,15 +235,18 @@ class OwlViewElement extends ElementBase {
   _showErrorView(message, view) {
     const doc = this._resetShadow();
     const root = this._newRoot(doc, true);
+    const s = this._strings();
+    const back = this._localizeBack(view.back, s);
     if (!this.hasAttribute('no-toolbar')) {
       buildToolbar({ format: view.format, name: view.name }, root, doc, {
         hideName: this.hasAttribute('hide-name'),
         noToolbar: this.hasAttribute('no-toolbar'),
         noZoom: true,
-        back: view.back,
+        back,
+        strings: s,
       });
-    } else if (view.back) {
-      this._appendBackBar(root, doc, view.back);
+    } else if (back) {
+      this._appendBackBar(root, doc, back);
     }
     const err = doc.createElement('div');
     err.className = 'owl-error';
@@ -237,20 +262,23 @@ class OwlViewElement extends ElementBase {
     }
     const doc = this._resetShadow();
     const root = this._newRoot(doc, true);
+    const s = this._strings();
+    const back = this._localizeBack(view.back, s);
     if (!this.hasAttribute('no-toolbar')) {
       buildToolbar({ format: view.format, name: view.name }, root, doc, {
         hideName: this.hasAttribute('hide-name'),
         noToolbar: this.hasAttribute('no-toolbar'),
         noZoom: true,
-        back: view.back,
+        back,
+        strings: s,
       });
     } else {
-      this._appendBackBar(root, doc, view.back);
+      this._appendBackBar(root, doc, back);
     }
     const loading = doc.createElement('div');
     loading.className = 'owl-loading';
     loading.setAttribute('part', 'loading');
-    loading.textContent = 'Loading …';
+    loading.textContent = s.loading;
     root.appendChild(loading);
   }
 
@@ -310,7 +338,7 @@ class OwlViewElement extends ElementBase {
         .then((root) => this._finishLoad(seq, src, root))
         .catch((error) => {
           if (seq !== this._loadSeq || ac.signal.aborted) return null;
-          this._reportError(new Error(`owl-view: failed to load ${src}: ${error.message}`), { src });
+          this._reportError(new Error(this._strings().loadFailed(src, error.message)), { src });
           return null;
         });
     }
@@ -379,7 +407,7 @@ class OwlViewElement extends ElementBase {
       })
       .catch((error) => {
         if (seq !== this._loadSeq || ac.signal.aborted) return null;
-        this._reportError(new Error(`owl-view: failed to load ${src}: ${error.message}`), { src });
+        this._reportError(new Error(this._strings().loadFailed(src, error.message)), { src });
         return null;
       });
   }
@@ -402,6 +430,7 @@ class OwlViewElement extends ElementBase {
       base,
       hideName: this.hasAttribute('hide-name'),
       noToolbar: this.hasAttribute('no-toolbar'),
+      strings: this._strings(),
     });
     return root;
   }
@@ -452,6 +481,7 @@ class OwlViewElement extends ElementBase {
       hasOriginal: !!view.original,
       hasIR: !!view.irData || !!view.irUrl,
       mode: modeRequest || this.getAttribute('mode') || 'auto',
+      lang: this._lang(),
     });
     if (plan.error) {
       if (!ctx.isCurrent()) return null;
@@ -467,7 +497,7 @@ class OwlViewElement extends ElementBase {
       modes: plan.modes.map((id) => ({ id, label: plan.labels[id] })),
       onSelect: (id) => this._selectMode(id),
     } : null;
-    const back = view.back || null;
+    const back = this._localizeBack(view.back);
     const root = plan.mode === 'original'
       ? await this._renderOriginal(view, plan, modeSwitch, back, ctx)
       : await this._renderIRView(view, plan, modeSwitch, back, ctx);
@@ -502,16 +532,17 @@ class OwlViewElement extends ElementBase {
   // entry preview with Back to this document (position preserved).
   _appendAttachments(root, view) {
     const doc = root.ownerDocument;
+    const s = this._strings();
     const panel = doc.createElement('section');
     panel.className = 'owl-attachments' + (view.attOpen === false ? ' owl-collapsed' : '');
     panel.setAttribute('part', 'attachments');
-    panel.setAttribute('aria-label', 'attachments');
+    panel.setAttribute('aria-label', s.attachments);
     const head = doc.createElement('button');
     head.type = 'button';
     head.className = 'owl-attachments-head';
     head.setAttribute('part', 'attachments-toggle');
     head.setAttribute('aria-expanded', view.attOpen === false ? 'false' : 'true');
-    head.textContent = `Attachments (${view.attachments.length})`;
+    head.textContent = s.attachmentsToggle(view.attachments.length);
     head.addEventListener('click', () => {
       view.attOpen = !view.attOpen;
       panel.classList.toggle('owl-collapsed', !view.attOpen);
@@ -544,6 +575,7 @@ class OwlViewElement extends ElementBase {
   }
 
   async _renderIRView(view, plan, modeSwitch, back, ctx) {
+    const s = this._strings();
     let data = view.irData;
     while (!data) {
       this._showLoadingView(view);
@@ -559,7 +591,7 @@ class OwlViewElement extends ElementBase {
           // the view and resolve the mode again. The hop bound stops a
           // manifest chain that loops back on itself.
           view.previewHops = (view.previewHops || 0) + 1;
-          if (view.previewHops > 8) throw new Error('owl-view: nested owl-preview-manifest chain is too deep');
+          if (view.previewHops > 8) throw new Error(s.nestedTooDeep);
           const preview = resolvePreviewManifest(json, url);
           view.attachments = preview.attachments;
           view.attOpen = view.attOpen !== false;
@@ -583,7 +615,7 @@ class OwlViewElement extends ElementBase {
         view.irData = data;
       } catch (error) {
         if (!ctx.isCurrent() || ctx.signal.aborted) return null;
-        const err = new Error(`owl-view: failed to load IR for ${view.src}: ${error.message}`);
+        const err = new Error(s.loadIRFailed(view.src, error.message));
         this._viewError = err;
         this._reportError(err, { src: view.src }, view);
         return null;
@@ -619,6 +651,7 @@ class OwlViewElement extends ElementBase {
         view,
         base: this.getAttribute('base') || dirURL(data.url),
         cache: view.sliceCache || (view.sliceCache = new Map()),
+        strings: s,
       });
       if (aborted || !ctx.isCurrent()) return null;
       if (error) this._viewError = error;
@@ -634,12 +667,14 @@ class OwlViewElement extends ElementBase {
       format: fmtOverride,
       modeSwitch,
       back,
+      strings: s,
     });
     this._ensureBackChrome(root, doc, back);
     return root;
   }
 
   async _renderOriginal(view, plan, modeSwitch, back, ctx) {
+    const s = this._strings();
     const kind = plan.originalKind;
     let text = null;
     if (kind === 'text') {
@@ -656,7 +691,7 @@ class OwlViewElement extends ElementBase {
           view.originalText = text;
         } catch (error) {
           if (!ctx.isCurrent() || ctx.signal.aborted) return null;
-          const err = new Error(`owl-view: failed to load original for ${view.src}: ${error.message}`);
+          const err = new Error(s.loadOriginalFailed(view.src, error.message));
           this._viewError = err;
           this._reportError(err, { src: view.src }, view);
           return null;
@@ -705,6 +740,7 @@ class OwlViewElement extends ElementBase {
         noToolbar: this.hasAttribute('no-toolbar'),
         modeSwitch,
         back,
+        strings: s,
       });
     }
     this._ensureBackChrome(root, doc, back);
@@ -718,6 +754,7 @@ class OwlViewElement extends ElementBase {
   async _renderManifest(manifest, src, renderOpts = {}) {
     const ctx = renderOpts.ctx || this._beginRender();
     const srcRef = renderOpts.sourceSrc || src;
+    const s = renderOpts.strings || this._strings();
     const doc = this._resetShadow();
     const root = this._newRoot(doc);
     const opts = {
@@ -729,6 +766,7 @@ class OwlViewElement extends ElementBase {
       format: renderOpts.format,
       modeSwitch: renderOpts.modeSwitch,
       back: renderOpts.back,
+      strings: s,
     };
     const entries = Array.isArray(manifest.entries) ? manifest.entries : [];
     const slices = typeof manifest.slices === 'string' ? manifest.slices : 'none';
@@ -756,12 +794,13 @@ class OwlViewElement extends ElementBase {
           format: renderOpts.format,
           modeSwitch: renderOpts.modeSwitch,
           back: renderOpts.back,
+          strings: s,
         });
         this._ensureBackChrome(root, doc, renderOpts.back);
         return { root, error: null };
       } catch (error) {
         if (!ctx.isCurrent() || ctx.signal.aborted) return { root: null, error: null, aborted: true };
-        const err = new Error(`owl-view: failed to load ${srcRef}: ${error.message}`);
+        const err = new Error(s.loadFailed(srcRef, error.message));
         this._reportError(err, { src: srcRef }, renderOpts.view || null);
         return { root: null, error: err };
       }
@@ -785,7 +824,7 @@ class OwlViewElement extends ElementBase {
       const hint = doc.createElement('div');
       hint.className = 'owl-loading';
       hint.setAttribute('part', 'loading');
-      hint.textContent = 'Loading …';
+      hint.textContent = s.loading;
       shell.firstChild.appendChild(hint);
       return shell;
     });
@@ -847,7 +886,7 @@ class OwlViewElement extends ElementBase {
           const err = doc.createElement('div');
           err.className = 'owl-error';
           err.setAttribute('part', 'error');
-          const wrapped = new Error(`owl-view: failed to load slice ${current + 1}: ${error.message}`);
+          const wrapped = new Error(s.sliceFailed(current + 1, error.message));
           err.textContent = wrapped.message;
           shell.firstChild.appendChild(err);
           const detail = { src: srcRef, index: current, error: wrapped };
@@ -868,7 +907,7 @@ class OwlViewElement extends ElementBase {
         tab.type = 'button';
         tab.setAttribute('role', 'tab');
         tab.setAttribute('part', 'tab');
-        tab.textContent = entry.label || entry.id || `sheet-${idx + 1}`;
+        tab.textContent = entry.label || entry.id || s.sheetFallback(idx + 1);
         tab.addEventListener('click', () => activate(idx));
         bar.appendChild(tab);
       });
@@ -882,7 +921,7 @@ class OwlViewElement extends ElementBase {
       prev.setAttribute('part', 'pager-btn');
       prev.type = 'button';
       prev.textContent = '‹';
-      prev.setAttribute('aria-label', 'previous page');
+      prev.setAttribute('aria-label', s.previousPage);
       statusEl = doc.createElement('span');
       statusEl.className = 'owl-pager-status';
       statusEl.setAttribute('part', 'pager-status');
@@ -890,7 +929,7 @@ class OwlViewElement extends ElementBase {
       next.setAttribute('part', 'pager-btn');
       next.type = 'button';
       next.textContent = '›';
-      next.setAttribute('aria-label', 'next page');
+      next.setAttribute('aria-label', s.nextPage);
       prev.addEventListener('click', () => goto(-1));
       next.addEventListener('click', () => goto(1));
       bar.append(prev, statusEl, next);
@@ -1030,8 +1069,8 @@ class OwlViewElement extends ElementBase {
         // The archive whose sidebar frames this preview in the split layout.
         frameArchive: owner.kind === 'archive' ? owner : owner.frameArchive,
         back: {
-          label: 'Back',
-          title: owner.kind === 'archive' ? 'Back to archive files' : 'Back to document',
+          labelKey: 'back',
+          titleKey: owner.kind === 'archive' ? 'backToArchive' : 'backToDocument',
           onClick: () => this._goBack(),
         },
       };
@@ -1156,14 +1195,14 @@ class OwlViewElement extends ElementBase {
     this._renderView(this._view.kind === 'archive' ? 'auto' : (this.getAttribute('mode') || 'auto'));
   }
 
-  _archiveCountText(view) {
+  _archiveCountText(view, s = this._strings()) {
     if (view.query.trim()) {
       const n = searchArchiveFiles(view.tree, view.query).length;
-      return `${n} match${n === 1 ? '' : 'es'}`;
+      return s.matchCount(n);
     }
     const dir = findArchiveDir(view.tree, view.dirPath);
     const total = dir.dirs.length + dir.files.length;
-    return archiveItemCount(total);
+    return s.itemCount(total);
   }
 
   // _buildArchiveBar renders the archive bar: tree/list page toggle (narrow
@@ -1172,6 +1211,7 @@ class OwlViewElement extends ElementBase {
   // search input itself is never replaced (that would break IME composition).
   _buildArchiveBar(doc, view) {
     const layout = this._archiveLayout();
+    const s = this._strings();
     const searching = !!view.query.trim();
     const dir = findArchiveDir(view.tree, view.dirPath);
     const bar = doc.createElement('div');
@@ -1182,7 +1222,7 @@ class OwlViewElement extends ElementBase {
       const toggle = doc.createElement('button');
       toggle.type = 'button';
       toggle.setAttribute('part', 'archive-tree-toggle');
-      toggle.textContent = view.showTree ? 'Files' : 'Folders';
+      toggle.textContent = view.showTree ? s.treeToggleFiles : s.treeToggleFolders;
       toggle.addEventListener('click', () => {
         view.showTree = !view.showTree;
         this._refreshArchiveChrome(view);
@@ -1201,12 +1241,13 @@ class OwlViewElement extends ElementBase {
       up.setAttribute('part', 'archive-up');
       up.textContent = '←';
       if (dir.path) {
-        up.setAttribute('aria-label', 'parent folder');
-        up.title = 'parent folder';
+        up.setAttribute('aria-label', s.parentFolder);
+        up.title = s.parentFolder;
         up.addEventListener('click', () => this._archiveNavigate(view, archiveParentPath(dir.path)));
       } else {
-        up.setAttribute('aria-label', view.back.label || 'Back');
-        up.title = view.back.title || view.back.label || 'Back';
+        const back = this._localizeBack(view.back, s);
+        up.setAttribute('aria-label', back.label || s.back);
+        up.title = back.title || back.label || s.back;
         up.addEventListener('click', () => {
           if (typeof view.back.onClick === 'function') view.back.onClick();
         });
@@ -1216,7 +1257,7 @@ class OwlViewElement extends ElementBase {
     const crumbs = doc.createElement('nav');
     crumbs.className = 'owl-breadcrumb';
     crumbs.setAttribute('part', 'breadcrumb');
-    crumbs.setAttribute('aria-label', 'archive path');
+    crumbs.setAttribute('aria-label', s.archivePath);
     const addCrumb = (label, path, current, onClick) => {
       if (crumbs.childNodes.length) {
         const sep = doc.createElement('span');
@@ -1239,10 +1280,10 @@ class OwlViewElement extends ElementBase {
     };
     if (searching) {
       const query = view.query.trim();
-      addCrumb(view.name || 'Archive', '', false, () => this._archiveSearch(view, ''));
-      addCrumb(`Search: ${query}`, '', true).title = query;
+      addCrumb(view.name || s.archiveFallback, '', false, () => this._archiveSearch(view, ''));
+      addCrumb(s.searchCrumb(query), '', true).title = query;
     } else {
-      addCrumb(view.name || 'Archive', '', !dir.path);
+      addCrumb(view.name || s.archiveFallback, '', !dir.path);
       let acc = '';
       dir.path.split('/').filter(Boolean).forEach((seg, idx, all) => {
         acc = acc ? `${acc}/${seg}` : seg;
@@ -1253,7 +1294,7 @@ class OwlViewElement extends ElementBase {
     const count = doc.createElement('span');
     count.className = 'owl-archive-count';
     count.setAttribute('part', 'archive-count');
-    count.textContent = this._archiveCountText(view);
+    count.textContent = this._archiveCountText(view, s);
     bar.appendChild(count);
     return bar;
   }
@@ -1293,6 +1334,7 @@ class OwlViewElement extends ElementBase {
         hideName: this.hasAttribute('hide-name'),
         noToolbar: this.hasAttribute('no-toolbar'),
         noZoom: true,
+        strings: this._strings(),
       });
     }
     const body = doc.createElement('div');
@@ -1333,6 +1375,7 @@ class OwlViewElement extends ElementBase {
   // Search and sort tools shared by the split-view sidebar and the
   // single-page tools row.
   _buildArchiveTools(doc, view) {
+    const s = this._strings();
     const tools = doc.createElement('div');
     tools.className = 'owl-archive-tools';
     tools.setAttribute('part', 'archive-tools');
@@ -1340,15 +1383,17 @@ class OwlViewElement extends ElementBase {
     search.type = 'search';
     search.className = 'owl-archive-search';
     search.setAttribute('part', 'archive-search');
-    search.placeholder = 'Search';
-    search.setAttribute('aria-label', 'search archive');
+    search.placeholder = s.searchPlaceholder;
+    search.setAttribute('aria-label', s.searchArchive);
     search.value = view.query;
     search.addEventListener('input', () => this._archiveSearch(view, search.value));
     const sort = doc.createElement('select');
     sort.className = 'owl-archive-sort';
     sort.setAttribute('part', 'archive-sort');
-    sort.setAttribute('aria-label', 'sort files');
-    for (const [value, label] of [['default', 'Default'], ['name', 'Name'], ['size', 'Size'], ['modified', 'Date']]) {
+    sort.setAttribute('aria-label', s.sortFiles);
+    for (const [value, label] of [
+      ['default', s.sortDefault], ['name', s.sortName], ['size', s.sortSize], ['modified', s.sortDate],
+    ]) {
       const option = doc.createElement('option');
       option.value = value;
       option.textContent = label;
@@ -1361,7 +1406,7 @@ class OwlViewElement extends ElementBase {
     direction.className = 'owl-archive-sort-dir';
     direction.setAttribute('part', 'archive-sort-dir');
     direction.dataset.dir = view.sortDir === -1 ? 'desc' : 'asc';
-    direction.title = view.sortDir === -1 ? 'descending' : 'ascending';
+    direction.title = view.sortDir === -1 ? s.descending : s.ascending;
     direction.setAttribute('aria-label', direction.title);
     // Both arrows stay visible; the active direction is highlighted by CSS.
     const sortIcon = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -1392,11 +1437,12 @@ class OwlViewElement extends ElementBase {
   // Collapsible folder tree: folders only (files stay in the listing), the
   // current folder marked, ancestors kept expanded by _archiveNavigate.
   _buildArchiveTree(doc, view) {
+    const s = this._strings();
     const tree = doc.createElement('div');
     tree.className = 'owl-archive-tree';
     tree.setAttribute('part', 'archive-tree');
     tree.setAttribute('role', 'tree');
-    tree.setAttribute('aria-label', 'folders');
+    tree.setAttribute('aria-label', s.foldersAria);
     const add = (node, depth) => {
       for (const dir of sortArchiveNodes(node.dirs, { key: view.sortKey, dir: view.sortDir })) {
         const row = doc.createElement('div');
@@ -1414,7 +1460,7 @@ class OwlViewElement extends ElementBase {
         // distinguishes an empty folder from one that only holds files.
         caret.textContent = hasSubdirs ? (open ? '▾' : '▸') : '';
         caret.disabled = !hasSubdirs;
-        if (hasSubdirs) caret.setAttribute('aria-label', `${open ? 'collapse' : 'expand'} ${dir.name}`);
+        if (hasSubdirs) caret.setAttribute('aria-label', `${open ? s.collapse : s.expand} ${dir.name}`);
         else caret.setAttribute('aria-hidden', 'true');
         caret.addEventListener('click', () => this._archiveToggleDir(view, dir.path));
         const btn = doc.createElement('button');
@@ -1433,7 +1479,7 @@ class OwlViewElement extends ElementBase {
         const meta = doc.createElement('span');
         meta.className = 'owl-archive-meta';
         meta.setAttribute('part', 'archive-meta');
-        meta.textContent = archiveItemCount(dir.dirs.length + dir.files.length);
+        meta.textContent = s.itemCount(dir.dirs.length + dir.files.length);
         row.append(caret, btn, meta);
         tree.appendChild(row);
         if (open) add(dir, depth + 1);
@@ -1443,7 +1489,7 @@ class OwlViewElement extends ElementBase {
     if (!view.tree.dirs.length) {
       const empty = doc.createElement('div');
       empty.className = 'owl-archive-tree-empty';
-      empty.textContent = 'No folders';
+      empty.textContent = s.noFolders;
       tree.appendChild(empty);
     }
     return tree;
@@ -1453,6 +1499,7 @@ class OwlViewElement extends ElementBase {
   // search results (folder path shown next to the name), in the active sort
   // order, and records the openable entries as the previous/next sequence.
   _buildArchiveList(doc, view) {
+    const s = this._strings();
     const searching = !!view.query.trim();
     const dir = findArchiveDir(view.tree, view.dirPath);
     const sort = { key: view.sortKey, dir: view.sortDir };
@@ -1484,7 +1531,7 @@ class OwlViewElement extends ElementBase {
       const meta = doc.createElement('span');
       meta.className = 'owl-archive-meta';
       meta.setAttribute('part', 'archive-meta');
-      meta.textContent = archiveItemCount(folder.dirs.length + folder.files.length);
+      meta.textContent = s.itemCount(folder.dirs.length + folder.files.length);
       row.appendChild(meta);
       row.addEventListener('click', () => this._archiveNavigate(view, folder.path));
       item.appendChild(row);
@@ -1503,12 +1550,12 @@ class OwlViewElement extends ElementBase {
       const empty = doc.createElement('div');
       empty.className = 'owl-archive-empty';
       empty.setAttribute('part', 'archive-empty');
-      empty.textContent = searching ? 'No matches' : (dir.path ? 'Empty folder' : 'Empty archive');
+      empty.textContent = searching ? s.noMatches : (dir.path ? s.emptyFolder : s.emptyArchive);
       list.appendChild(empty);
     }
     view.order = files.map((f) => f.entry).filter((entry) => entry.ir || entry.original);
     const count = this.shadowRoot && this.shadowRoot.querySelector('[part="archive-count"]');
-    if (count) count.textContent = this._archiveCountText(view);
+    if (count) count.textContent = this._archiveCountText(view, s);
     return list;
   }
 
@@ -1547,7 +1594,7 @@ class OwlViewElement extends ElementBase {
       fmt.textContent = entry.format.toUpperCase();
       row.appendChild(fmt);
     }
-    const status = archiveEntryStatus(entry);
+    const status = archiveEntryStatus(entry, this._lang());
     if (status) {
       const chip = doc.createElement('span');
       chip.className = 'owl-archive-chip';
