@@ -1,0 +1,9 @@
+{
+  "kind": "owl-preview-manifest",
+  "schema": 1,
+  "name": "季度经营简报.pdf",
+  "format": "pdf",
+  "mime": "application/pdf",
+  "original": "attachments/sample-report.pdf",
+  "ir": "sample-pdf.json"
+}

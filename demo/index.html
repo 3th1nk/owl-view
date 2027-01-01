@@ -63,7 +63,7 @@
   </label>
 </div>
 <div class="intro">
-  <p>owl-view is a read-only preview component for business systems: owl parses documents into IR JSON, the component renders it. Nine formats (XLSX/DOCX/PPTX/ODT/DOC/PPT/XLS/XLSB/OFD) share one set of interactions. Sample documents use Chinese business content on purpose — that is the CJK rendering owl-view is built to handle.</p>
+  <p>owl-view is a read-only preview component for business systems: owl parses documents into IR JSON, the component renders it. Ten formats (PDF/XLSX/DOCX/PPTX/ODT/DOC/PPT/XLS/XLSB/OFD) share one set of interactions. Sample documents use Chinese business content on purpose — that is the CJK rendering owl-view is built to handle.</p>
   <p>The preview shell ships ready-made — the business layer writes no control code:</p>
   <ul>
     <li>Toolbar: zoom slider and percent input, reset, fullscreen;</li>
@@ -175,6 +175,15 @@
       <div class="file-sub">OFD · 3.1 KB · Chinese fixed-layout format · two pages, multi-level sizes</div>
     </div>
     <div class="file-actions"><a href="./attachments/sample-ofd.ofd" download onclick="event.stopPropagation()">download</a></div>
+  </button>
+
+<button class="file-card" data-src="./sample-pdf-preview.json?v=1">
+    <svg class="file-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="4" width="24" height="32" rx="4" fill="#B42318"/><path d="M14 12h12M14 17h12M14 22h8" stroke="#fff" stroke-width="2" fill="none"/><path d="M14 27h6" stroke="#fff" stroke-width="2" fill="none"/></svg>
+    <div class="file-meta">
+      <div class="file-title">季度经营简报.pdf</div>
+      <div class="file-sub">PDF · preview manifest with original + IR · Original/Reading toggle, native PDF viewer</div>
+    </div>
+    <div class="file-actions"><a href="./attachments/sample-report.pdf" download onclick="event.stopPropagation()">download</a></div>
   </button>
 
 <button class="file-card" data-src="./sample-readme-preview.json?v=1">
