@@ -14,8 +14,10 @@ the source document.
 
 ## Installation
 
-The component is a single zero-dependency ES module — no build step, no
-framework peer deps. Three ways to consume it:
+The component is zero-dependency native ES modules — no build step, no
+framework peer deps. `src/owl-view.js` is the package entry: it registers the
+`<owl-view>` element and re-exports the public API, and imports its sibling
+modules by relative URL (all inside `src/`). Three ways to consume it:
 
 **npm / pnpm** (published — registry and mirror):
 
@@ -38,9 +40,15 @@ only registers in a browser context.
 <script type="module" src="https://cdn.jsdelivr.net/npm/@3th1nk/owl-view@0.1/src/owl-view.js"></script>
 ```
 
-**Direct download**: copy `src/owl-view.js` (plus `src/owl-view.d.ts` for
-TypeScript editors) anywhere static files are served and reference it with
-`<script type="module">`. This is the full component — nothing else to ship.
+The CDN serves the whole package, so the entry's relative imports of its
+sibling modules resolve alongside it.
+
+**Direct download**: copy the `src/` modules together — `owl-view.js` (the
+entry), `owl-view-element.js`, `ir-render.js`, `formula.js`, `manifests.js`,
+`styles.js` — plus `src/owl-view.d.ts` for TypeScript editors, into one
+directory on any static server and reference the entry with
+`<script type="module">`. Its relative imports resolve within that directory;
+no build step is needed.
 
 Publishing checklist for maintainers: the `package.json` at the repo root is
 publish-ready (`files` ships `src/` only; `exports` maps the type
@@ -384,8 +392,9 @@ IR JSON is dominated by repetitive cell grids and compresses extremely well —
 serve it with gzip or brotli enabled (nginx: `gzip on; gzip_types
 application/json;`, Caddy and most cloud load balancers do this by default).
 Measured on the demo fixtures: the xlsx IR drops 35.3 KB → 3.3 KB (-91%),
-the pptx IR 24.7 KB → 3.7 KB (-85%), and the 78 KB component source lands at
-22 KB (-71%); sliced payloads shrink the same way, so a worksheet slice that
+the pptx IR 24.7 KB → 3.7 KB (-85%), and the six component modules (167 KB
+raw, imported as six files) land at about 47 KB gzip / 40 KB brotli in total
+(-72% / -76%); sliced payloads shrink the same way, so a worksheet slice that
 decodes to a few KB crosses the network at a fraction of that. The browser
 decompresses transparently — nothing changes in owl-view.
 
