@@ -52,10 +52,11 @@ no build step is needed.
 
 Publishing checklist for maintainers: the `package.json` at the repo root is
 publish-ready (`files` ships `src/` only; `exports` maps the type
-definitions). Release is tag-driven: bump `version`, update the CHANGELOG,
-push `v0.x.y` and `.github/workflows/publish.yml` smoke-checks the build,
-publishes via npm **trusted publishing** (OIDC — no tokens, no OTP,
-provenance automatic) and creates the GitHub Release. One-time setup on
+definitions). Release is tag-driven: bump `version`, push `v0.x.y` and
+`.github/workflows/publish.yml` smoke-checks the build, publishes via npm
+**trusted publishing** (OIDC — no tokens, no OTP, provenance automatic) and
+creates the GitHub Release; write the release notes on the GitHub Releases
+page (the workflow seeds the body with the compare link). One-time setup on
 npmjs.com → package Settings → **Trusted Publisher** → GitHub Actions →
 `3th1nk/owl-view` + workflow filename `publish.yml`. The very first publish
 of a brand-new package cannot go through OIDC (npm/cli#8544): publish it

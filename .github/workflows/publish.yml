@@ -2,9 +2,10 @@ name: publish
 
 # Tag-driven release: push v0.x.y and the workflow smoke-checks the build,
 # publishes to npm via OIDC trusted publishing (no tokens, provenance is
-# automatic), and creates the matching GitHub Release. One-time setup on
-# npmjs.com: package Settings → Trusted Publisher → GitHub Actions →
-# 3th1nk/owl-view + publish.yml.
+# automatic), and creates the matching GitHub Release seeded with the
+# compare link. Release notes are written on the GitHub Releases page.
+# One-time setup on npmjs.com: package Settings → Trusted Publisher →
+# GitHub Actions → 3th1nk/owl-view + publish.yml.
 
 on:
   push:
