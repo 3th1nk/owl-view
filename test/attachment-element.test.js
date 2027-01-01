@@ -250,4 +250,27 @@ describe('owl-view attachment lists (owl-preview-manifest attachments)', () => {
     expect(el.shadowRoot.querySelector('[part="toolbar"]')).toBeNull();
     expect(el.shadowRoot.querySelector('[part="attachments"]')).toBeTruthy();
   });
+
+  it('renders recursively merged attachment groups as labeled sections', async () => {
+    const el = create();
+    el.setData({
+      schema: 1,
+      format: 'docx',
+      source: { name: 'host.docx' },
+      nodes: [
+        { id: 0, type: 'group', parent: 0, group: { kind: 'root' }, children: [1, 2] },
+        { id: 1, type: 'text', parent: 0, text: 'HOST BODY' },
+        {
+          id: 2, type: 'group', parent: 0, group: { kind: 'attachment', label: 'word/embeddings/embedded.xlsx' },
+          children: [3],
+        },
+        { id: 3, type: 'text', parent: 2, text: 'EMBEDDED CELL' },
+      ],
+    });
+    const groups = Array.from(el.shadowRoot.querySelectorAll('[part="attachment-group"]'));
+    expect(groups).toHaveLength(1);
+    expect(groups[0].querySelector('[part="attachment-label"]').textContent).toBe('word/embeddings/embedded.xlsx');
+    expect(groups[0].textContent).toContain('EMBEDDED CELL');
+    expect(el.shadowRoot.querySelector('[part="doc"]').textContent).toContain('HOST BODY');
+  });
 });

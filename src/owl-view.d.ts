@@ -164,7 +164,7 @@ export interface OwlPreviewManifest {
   original?: string;
   /** IR or slice-manifest URL (resolved relative to the manifest response URL). */
   ir?: string;
-  /** Embedded files (mail attachments, PDF embedded files) in archive entry vocabulary; missing entries default to none. */
+  /** Embedded files (mail attachments, PDF embedded files, Office embedded documents) in archive entry vocabulary; missing entries default to none. */
   attachments?: OwlArchiveEntry[];
   [key: string]: unknown;
 }

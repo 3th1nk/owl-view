@@ -246,7 +246,7 @@ value is now `ir` (matching the manifest `ir` field). Consequently
 
 ### Attachments (preview manifest `attachments`)
 
-Mail attachments and PDF embedded files list below the document body when the preview manifest carries an `attachments` array; nothing is fetched for them until one is opened, and the host maps each entry to owl's attachment API (`owl.OpenAttachments` → `Attachments.List` / `Read` / `Parse` with the same 1-based ID):
+Mail attachments, PDF embedded files and Office embedded documents (OOXML DOCX/XLSX/XLSB/PPTX `word|xl|ppt/embeddings/` parts and ODF `Object N/` subdocuments) list below the document body when the preview manifest carries an `attachments` array; nothing is fetched for them until one is opened, and the host maps each entry to owl's attachment API (`owl.Inspect` / `owl.OpenAttachments` → `Attachments.List` / `Read` / `Parse` with the same 1-based ID):
 
 ```json
 {
@@ -360,7 +360,7 @@ Theming hooks: `part="toolbar"`, `badge`, `doc-name`, `mode`, `mode-btn`,
 `original-text`, `original-image`, `original-pdf`, `archive-bar`, `archive-tree-toggle`,
 `archive-up`, `breadcrumb`, `breadcrumb-btn`, `archive-count`, `archive-frame`, `archive-side`, `archive-tools`, `archive-search`, `archive-sort`, `archive-sort-dir`, `archive-tree`, `archive-tree-btn`, `archive-caret`, `archive-main`, `archive-page`, `archive-list`, `archive-path`,
 `archive-row`, `archive-name`, `archive-icon`, `archive-format`,
-`archive-status`, `archive-meta`, `archive-empty`, `attachments`, `attachments-toggle`, `attachments-list`, plus the content parts
+`archive-status`, `archive-meta`, `archive-empty`, `attachments`, `attachments-toggle`, `attachments-list`, `attachment-group`, `attachment-label`, plus the content parts
 below. Paged documents
 render as a fixed-height preview viewport (`height: var(--owl-height,
 70vh)`, overridable): the toolbar and the navigation pin to the top and
@@ -476,6 +476,10 @@ Content model:
   anchors.
 - Block styles (font, size, bold/italic/underline/strike, color, highlight,
   alignment) apply inline.
+- Recursively merged attachments (IR group kind `attachment`, produced by
+  owl's `WithRecursion`) render as labeled sections (`part="attachment-group"` /
+  `attachment-label`, the label is the source path chain) so embedded
+  document content is distinct from the host body.
 - Unknown node types and fields are ignored rather than dropped.
 
 Not rendered: run-level mixed styles inside a paragraph, charts as graphics

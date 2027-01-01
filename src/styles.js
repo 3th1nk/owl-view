@@ -316,4 +316,8 @@ export const CSS = `
   border: 1px solid var(--owl-page-border, #ddd); border-radius: 6px; background: var(--owl-page-bg, transparent);
 }
 .owl-attachments.owl-collapsed .owl-attachments-list { display: none; }
+/* Recursively merged attachments (IR group kind "attachment"): a labeled
+   block so embedded document content is distinct from the host body. */
+.owl-attachment-group { margin-top: 0.6rem; padding: 0.3rem 0 0 0.8rem; border-left: 3px solid var(--owl-page-border, #ddd); }
+.owl-attachment-label { font-size: 0.82em; font-weight: 600; opacity: 0.75; margin-bottom: 0.2rem; word-break: break-all; }
 `;

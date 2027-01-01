@@ -663,6 +663,24 @@ function renderNode(doc, n, parent, ctx) {
 function renderGroup(doc, n, parent, ctx) {
   const d = parent.ownerDocument;
   const kind = n.group ? n.group.kind : '';
+  if (kind === 'attachment') {
+    // Recursively merged attachment (IR group kind "attachment"): label is the
+    // source path chain; keep embedded content in a labeled block so it reads
+    // as distinct from the host document body.
+    const section = d.createElement('section');
+    section.className = 'owl-attachment-group';
+    section.setAttribute('part', 'attachment-group');
+    if (n.group.label) {
+      const head = d.createElement('div');
+      head.className = 'owl-attachment-label';
+      head.setAttribute('part', 'attachment-label');
+      head.textContent = n.group.label;
+      section.appendChild(head);
+    }
+    parent.appendChild(section);
+    renderChildren(doc, n.id, section, ctx);
+    return;
+  }
   if (kind === 'list') {
     const ordered = n.attrs ? n.attrs['md.ordered'] === true : false;
     const list = d.createElement(ordered ? 'ol' : 'ul');

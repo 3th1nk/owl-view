@@ -1,0 +1,48 @@
+{
+  "kind": "owl-preview-manifest",
+  "schema": 1,
+  "name": "季度报告.docx",
+  "format": "docx",
+  "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "size": 39500,
+  "ir": "sample-docx.json",
+  "attachments": [
+    {
+      "id": "1",
+      "name": "附表：季度经营数据.xlsx",
+      "size": 10100,
+      "modified": "2026-12-30 09:20:00",
+      "format": "xlsx",
+      "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "ir": "attachments/sample-xlsx-slices/manifest.json"
+    },
+    {
+      "id": "2",
+      "name": "历史资料.zip",
+      "size": 537,
+      "modified": "2026-12-29 15:20:00",
+      "format": "zip",
+      "mime": "application/zip",
+      "original": "attachments/sample-inner.zip",
+      "ir": "sample-nested-archive-manifest.json"
+    },
+    {
+      "id": "3",
+      "name": "转发邮件.eml",
+      "size": 2773,
+      "modified": "2026-12-30 10:50:13",
+      "format": "eml",
+      "mime": "message/rfc822",
+      "ir": "sample-mail-preview.json"
+    },
+    {
+      "id": "4",
+      "name": "备注.txt",
+      "size": 235,
+      "modified": "2026-12-31 18:05:00",
+      "format": "txt",
+      "mime": "text/plain",
+      "original": "attachments/sample-notes.txt"
+    }
+  ]
+}
