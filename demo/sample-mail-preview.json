@@ -1,0 +1,41 @@
+{
+  "kind": "owl-preview-manifest",
+  "schema": 1,
+  "name": "季度采购报价与资料归档.eml",
+  "format": "eml",
+  "mime": "message/rfc822",
+  "size": 2773,
+  "original": "attachments/sample-mail.eml",
+  "ir": "sample-mail.json",
+  "attachments": [
+    {
+      "id": "1",
+      "name": "报价单.txt",
+      "size": 167,
+      "modified": "2026-12-30 10:50:13",
+      "format": "txt",
+      "mime": "text/plain",
+      "original": "attachments/sample-mail-att-quote.txt",
+      "ir": "sample-mail-att-quote.json"
+    },
+    {
+      "id": "2",
+      "name": "logo.png",
+      "size": 386,
+      "modified": "2026-12-30 10:50:13",
+      "format": "png",
+      "mime": "image/png",
+      "original": "media/sample-docx-f3cdb832/image1.png"
+    },
+    {
+      "id": "3",
+      "name": "inner.zip",
+      "size": 537,
+      "modified": "2026-12-30 10:50:13",
+      "format": "zip",
+      "mime": "application/zip",
+      "original": "attachments/sample-inner.zip",
+      "ir": "sample-nested-archive-manifest.json"
+    }
+  ]
+}

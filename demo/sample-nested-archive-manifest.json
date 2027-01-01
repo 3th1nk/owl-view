@@ -1,0 +1,36 @@
+{
+  "kind": "owl-archive-manifest",
+  "schema": 1,
+  "name": "inner.zip",
+  "format": "zip",
+  "entries": [
+    {
+      "id": "1",
+      "path": "说明.md",
+      "size": 108,
+      "compressed_size": 100,
+      "modified": "2026-12-29 15:20:00",
+      "format": "md",
+      "original": "attachments/sample-readme.md",
+      "ir": "sample-readme.json"
+    },
+    {
+      "id": "2",
+      "path": "数据.xlsx",
+      "size": 10100,
+      "compressed_size": 3300,
+      "modified": "2026-12-28 11:05:00",
+      "format": "xlsx",
+      "ir": "sample-xlsx.json"
+    },
+    {
+      "id": "3",
+      "path": "日志/日志.txt",
+      "size": 235,
+      "compressed_size": 180,
+      "modified": "2026-12-30 18:05:00",
+      "format": "txt",
+      "original": "attachments/sample-notes.txt"
+    }
+  ]
+}

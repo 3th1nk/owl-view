@@ -292,8 +292,68 @@ const CSS = `
   border-radius: 4px; padding: 0.05rem 0.4rem; opacity: 0.85; white-space: nowrap;
 }
 .owl-archive-meta { flex: none; font-size: 0.78em; opacity: 0.7; white-space: nowrap; }
+.owl-archive-path { flex: 0 1 auto; min-width: 0; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78em; opacity: 0.6; }
 .owl-archive-empty { padding: 1rem; opacity: 0.7; }
 .owl-entry-bar { padding-bottom: 0.5rem; }
+/* Archive split layout: the folder sidebar (search, sort, collapsible tree)
+   stays visible while the right pane shows the listing or an entry preview.
+   Narrow elements render one page at a time (listing or tree) instead. The
+   frame is either a flex child of the archive root or, during entry
+   previews, a direct shadow child that hosts the preview root. */
+.owl-archive-frame { flex: 1 1 auto; min-height: 0; display: flex; align-items: stretch; }
+:host > .owl-archive-frame { height: 100%; box-sizing: border-box; padding: var(--owl-pad, 0.7rem 1rem); }
+.owl-archive-side {
+  flex: none; width: min(38%, 17rem); min-width: 10rem; min-height: 0;
+  display: flex; flex-direction: column;
+  padding-right: 0.6rem; margin-right: 0.6rem; border-right: 1px solid var(--owl-page-border, #ddd);
+}
+.owl-archive-main { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.owl-archive-page { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.owl-archive-main > .owl-doc { flex: 1 1 auto; height: auto; min-height: 0; padding: 0; }
+.owl-archive-tools { flex: none; display: flex; gap: 0.35rem; margin: 0 0 0.5rem; }
+.owl-archive-search, .owl-archive-sort {
+  font: inherit; font-size: 0.88em; padding: 0.25rem 0.5rem; box-sizing: border-box; height: 1.9em;
+  border: 1px solid var(--owl-border-color, #bbb); border-radius: 6px;
+  background: var(--owl-page-bg, transparent); color: inherit;
+}
+.owl-archive-search { flex: 1 1 auto; min-width: 0; }
+.owl-archive-sort { flex: none; }
+.owl-archive-tools button {
+  flex: none; font: inherit; line-height: 1; padding: 0.3rem 0.5rem; cursor: pointer;
+  border: 1px solid var(--owl-border-color, #bbb); border-radius: 6px;
+  background: var(--owl-page-bg, transparent); color: inherit;
+}
+.owl-archive-tools button:disabled { opacity: 0.4; cursor: default; }
+.owl-archive-tree { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.owl-archive-tree-row { display: flex; align-items: center; gap: 0.1rem; padding-left: calc(var(--owl-tree-depth, 0) * 0.85rem); }
+.owl-archive-caret {
+  flex: none; width: 1.3em; border: none; background: transparent; color: inherit;
+  cursor: pointer; padding: 0.2rem 0;
+}
+.owl-archive-caret:disabled { cursor: default; opacity: 0.35; }
+.owl-archive-tree-btn {
+  flex: 1 1 auto; min-width: 0; text-align: left; border: none; background: transparent;
+  color: inherit; font: inherit; font-size: 0.9em; cursor: pointer; padding: 0.28rem 0.35rem; border-radius: 4px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.owl-archive-tree-btn:hover { background: var(--owl-header-bg, rgba(128,128,128,0.08)); }
+.owl-archive-tree-btn[aria-current="true"] { background: var(--owl-header-bg, rgba(128,128,128,0.14)); font-weight: 600; }
+.owl-archive-tree-empty { padding: 0.5rem; font-size: 0.85em; opacity: 0.7; }
+/* Attachments panel: below the body of a document that carries an
+   owl-preview-manifest attachments list (mail attachments, PDF embedded
+   files); rows reuse the archive entry row and the on-demand preview. */
+.owl-attachments { flex: none; margin-top: 0.5rem; padding-top: 0.3rem; border-top: 1px solid var(--owl-page-border, #ddd); }
+.owl-attachments-head {
+  border: none; background: transparent; color: inherit; font: inherit; font-size: 0.88em; font-weight: 600;
+  cursor: pointer; padding: 0.25rem 0.2rem;
+}
+.owl-attachments-head::before { content: '▾ '; }
+.owl-attachments.owl-collapsed .owl-attachments-head::before { content: '▸ '; }
+.owl-attachments-list {
+  max-height: 9rem; overflow: auto;
+  border: 1px solid var(--owl-page-border, #ddd); border-radius: 6px; background: var(--owl-page-bg, transparent);
+}
+.owl-attachments.owl-collapsed .owl-attachments-list { display: none; }
 `;
 
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2];
@@ -1120,6 +1180,28 @@ function buildToolbar(ir, container, doc, opts = {}) {
       if (typeof opts.back.onClick === 'function') opts.back.onClick();
     });
     bar.appendChild(back);
+    // Previous/next file within the listing an entry was opened from (the
+    // same display order as the listing, search results included).
+    const nav = opts.back.prevNext;
+    if (nav && (nav.hasPrev || nav.hasNext)) {
+      for (const [part, label, enabled, hint, run] of [
+        ['prev', '‹', nav.hasPrev, nav.prevName, nav.onPrev],
+        ['next', '›', nav.hasNext, nav.nextName, nav.onNext],
+      ]) {
+        const btn = doc.createElement('button');
+        btn.type = 'button';
+        btn.className = 'owl-nav-btn';
+        btn.setAttribute('part', part);
+        btn.textContent = label;
+        btn.setAttribute('aria-label', part === 'prev' ? 'previous file' : 'next file');
+        btn.title = hint || '';
+        btn.disabled = !enabled;
+        btn.addEventListener('click', () => {
+          if (typeof run === 'function') run();
+        });
+        bar.appendChild(btn);
+      }
+    }
   }
   const rawFormat = (opts.format != null && opts.format !== '')
     ? opts.format
@@ -1964,6 +2046,7 @@ const TEXT_FORMATS = new Set(['txt', 'log', 'json', 'xml', 'yaml', 'toml', 'ini'
 const MARKDOWN_FORMATS = new Set(['md']);
 const HTML_FORMATS = new Set(['html']);
 const CSV_FORMATS = new Set(['csv', 'tsv']);
+const ARCHIVE_FORMATS = new Set(['zip', 'tar', 'gz', 'tgz', 'bz2', 'xz', '7z', 'rar']);
 const FORMAT_ALIASES = {
   text: 'txt', plain: 'txt', markdown: 'md', mdown: 'md', mkd: 'md',
   htm: 'html', xhtml: 'html', jpeg: 'jpg', jpe: 'jpg', tif: 'tiff', yml: 'yaml',
@@ -2013,6 +2096,12 @@ function formatFromMime(mime) {
   if (m === 'application/epub+zip') return 'epub';
   if (m === 'application/ofd') return 'ofd';
   if (m === 'application/zip' || m === 'application/x-zip-compressed') return 'zip';
+  if (m === 'application/x-tar') return 'tar';
+  if (m === 'application/gzip' || m === 'application/x-gzip') return 'gz';
+  if (m === 'application/x-bzip2') return 'bz2';
+  if (m === 'application/x-xz') return 'xz';
+  if (m === 'application/x-7z-compressed') return '7z';
+  if (m === 'application/vnd.rar') return 'rar';
   return '';
 }
 
@@ -2050,7 +2139,11 @@ function formatProfile(format) {
   if (format === 'json' || format === 'xml' || format === 'yaml' || format === 'toml') {
     return { category: 'data', originalKind: 'text', prefer: 'original', labels: { original: 'Source', ir: 'Content' } };
   }
-  // Office/OFD/EPUB/email/archive and unknown formats need owl IR.
+  // Archives preview as their file listing (the ir URL is an archive manifest).
+  if (ARCHIVE_FORMATS.has(format)) {
+    return { category: 'archive', originalKind: null, prefer: 'ir', labels: { original: 'Original', ir: 'Files' } };
+  }
+  // Office/OFD/EPUB/email and unknown formats need owl IR.
   return { category: 'ir', originalKind: null, prefer: 'ir', labels: { original: 'Original', ir: 'Content' } };
 }
 
@@ -2157,10 +2250,18 @@ function urlDisplayName(url) {
 // resolvePreviewManifest normalizes an owl-preview-manifest descriptor
 // (owl-preview-manifest schema 1): resolves the original/ir URLs relative to
 // the manifest response URL and normalizes the format from format/mime/name.
+// An optional attachments array (mail attachments, PDF embedded files) uses
+// the archive entry vocabulary and is normalized by the same rules.
 export function resolvePreviewManifest(manifest, baseUrl) {
   if (!manifest || typeof manifest !== 'object' || manifest.kind !== 'owl-preview-manifest') return null;
   const format = normalizeFormat(manifest.format) || formatFromMime(manifest.mime) ||
     formatFromName(manifest.name) || formatFromName(manifest.original);
+  const rawAttachments = Array.isArray(manifest.attachments) ? manifest.attachments : [];
+  const attachments = [];
+  rawAttachments.forEach((raw, i) => {
+    const entry = resolveArchiveEntry(raw, baseUrl, i);
+    if (entry) attachments.push(entry);
+  });
   return {
     kind: 'owl-preview-manifest',
     schema: manifest.schema || 1,
@@ -2170,6 +2271,7 @@ export function resolvePreviewManifest(manifest, baseUrl) {
     size: typeof manifest.size === 'number' ? manifest.size : 0,
     original: resolveURL(manifest.original, baseUrl),
     ir: resolveURL(manifest.ir, baseUrl),
+    attachments,
     raw: manifest,
   };
 }
@@ -2254,41 +2356,87 @@ function archiveEntryStatus(entry) {
   return '';
 }
 
-// resolveArchiveManifest normalizes an owl-archive-manifest: entry IDs become
-// opaque strings, entry ir/original URLs resolve relative to the manifest
-// response URL (web/blob schemes only), and sizes/status flags are normalized.
-// Wire field names follow owl's JSON casing (is_dir, compressed_size, ir);
-// camelCase/preview aliases from early drafts are accepted for compatibility.
+function archiveIcon(doc, isDir) {
+  const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('width', '14');
+  svg.setAttribute('height', '14');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'owl-archive-icon');
+  svg.setAttribute('part', 'archive-icon');
+  const path = doc.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', isDir ? 'M1.5 3.5h4l1.5 1.5h7.5v7.5h-13z' : 'M3 1.5h6l4 4v9H3z');
+  path.setAttribute('fill', 'none');
+  path.setAttribute('stroke', 'currentColor');
+  path.setAttribute('stroke-width', '1.2');
+  path.setAttribute('stroke-linejoin', 'round');
+  svg.appendChild(path);
+  return svg;
+}
+
+// archiveMeta appends size (files only) and modified metadata to a row.
+function archiveMeta(doc, row, entry, includeSize) {
+  if (includeSize && entry && entry.size > 0) {
+    const size = doc.createElement('span');
+    size.className = 'owl-archive-meta';
+    size.setAttribute('part', 'archive-meta');
+    size.textContent = formatArchiveSize(entry.size);
+    row.appendChild(size);
+  }
+  if (entry && entry.modified) {
+    const modified = doc.createElement('span');
+    modified.className = 'owl-archive-meta';
+    modified.setAttribute('part', 'archive-meta');
+    modified.textContent = entry.modified;
+    row.appendChild(modified);
+  }
+}
+
+// resolveArchiveEntry normalizes one archive-style entry (archive listing row
+// or attachment): the ID becomes an opaque string, ir/original URLs resolve
+// relative to the manifest response URL (web/blob schemes only), and
+// sizes/status flags are normalized. Wire field names follow owl's JSON
+// casing (is_dir, compressed_size, ir); camelCase/preview aliases from early
+// drafts are accepted for compatibility, and `name` stands in for a missing
+// `path` (owl's attachment listing names files without directories).
+function resolveArchiveEntry(raw, baseUrl, index) {
+  if (!raw || typeof raw !== 'object') return null;
+  const path = typeof raw.path === 'string' ? raw.path
+    : (typeof raw.name === 'string' ? raw.name : '');
+  const isDir = raw.is_dir === true || raw.isDir === true || /[\\/]$/.test(path);
+  const mime = typeof raw.mime === 'string' ? raw.mime : '';
+  const format = normalizeFormat(raw.format) || formatFromMime(mime) || formatFromName(path);
+  const size = typeof raw.size === 'number' && raw.size >= 0 ? raw.size : 0;
+  const compressedSize = typeof raw.compressed_size === 'number'
+    ? raw.compressed_size
+    : (typeof raw.compressedSize === 'number' ? raw.compressedSize : 0);
+  const status = typeof raw.status === 'string' ? raw.status : '';
+  return {
+    id: raw.id != null ? String(raw.id) : String(index + 1),
+    path,
+    isDir,
+    size,
+    compressedSize,
+    modified: typeof raw.modified === 'string' ? raw.modified : '',
+    encrypted: raw.encrypted === true || status.toLowerCase() === 'encrypted',
+    format,
+    mime,
+    ir: resolveURL(raw.ir || raw.preview, baseUrl),
+    original: resolveURL(raw.original, baseUrl),
+    status,
+    error: typeof raw.error === 'string' ? raw.error : '',
+  };
+}
+
+// resolveArchiveManifest normalizes an owl-archive-manifest through
+// resolveArchiveEntry (see there for the field rules).
 export function resolveArchiveManifest(manifest, baseUrl) {
   if (!manifest || typeof manifest !== 'object' || manifest.kind !== 'owl-archive-manifest') return null;
   const rawEntries = Array.isArray(manifest.entries) ? manifest.entries : [];
   const entries = [];
   rawEntries.forEach((raw, i) => {
-    if (!raw || typeof raw !== 'object') return;
-    const path = typeof raw.path === 'string' ? raw.path : '';
-    const isDir = raw.is_dir === true || raw.isDir === true || /[\\/]$/.test(path);
-    const mime = typeof raw.mime === 'string' ? raw.mime : '';
-    const format = normalizeFormat(raw.format) || formatFromMime(mime) || formatFromName(path);
-    const size = typeof raw.size === 'number' && raw.size >= 0 ? raw.size : 0;
-    const compressedSize = typeof raw.compressed_size === 'number'
-      ? raw.compressed_size
-      : (typeof raw.compressedSize === 'number' ? raw.compressedSize : 0);
-    const status = typeof raw.status === 'string' ? raw.status : '';
-    entries.push({
-      id: raw.id != null ? String(raw.id) : String(i + 1),
-      path,
-      isDir,
-      size,
-      compressedSize,
-      modified: typeof raw.modified === 'string' ? raw.modified : '',
-      encrypted: raw.encrypted === true || status.toLowerCase() === 'encrypted',
-      format,
-      mime,
-      ir: resolveURL(raw.ir || raw.preview, baseUrl),
-      original: resolveURL(raw.original, baseUrl),
-      status,
-      error: typeof raw.error === 'string' ? raw.error : '',
-    });
+    const entry = resolveArchiveEntry(raw, baseUrl, i);
+    if (entry) entries.push(entry);
   });
   return {
     kind: 'owl-archive-manifest',
@@ -2351,6 +2499,56 @@ function archiveParentPath(path) {
   return segs.join('/');
 }
 
+// Elements at least this wide (px) render the archive browser as a split
+// view (folder sidebar + listing/preview); narrower ones page between them.
+const ARCHIVE_SPLIT_WIDTH = 720;
+
+function compareText(a, b) {
+  const x = String(a == null ? '' : a).toLowerCase();
+  const y = String(b == null ? '' : b).toLowerCase();
+  return x < y ? -1 : (x > y ? 1 : 0);
+}
+
+// archiveModifiedTime parses an entry's modified stamp; 0 when unparseable
+// (such entries then fall back to a plain text comparison).
+function archiveModifiedTime(entry) {
+  const t = Date.parse((entry && entry.modified) || '');
+  return Number.isNaN(t) ? 0 : t;
+}
+
+// sortArchiveNodes orders listing nodes ({ name, entry }) by the active sort
+// key and direction; "default" keeps manifest order. The sort is stable, so
+// equal keys keep their relative manifest order.
+function sortArchiveNodes(nodes, sort) {
+  if (!sort || !sort.key || sort.key === 'default') return nodes;
+  const byKey = sort.key === 'name'
+    ? (a, b) => compareText(a.name, b.name)
+    : (sort.key === 'size'
+      ? (a, b) => ((a.entry && a.entry.size) || 0) - ((b.entry && b.entry.size) || 0)
+      : (a, b) => {
+        const ta = archiveModifiedTime(a.entry);
+        const tb = archiveModifiedTime(b.entry);
+        return ta && tb ? ta - tb : compareText(a.entry && a.entry.modified, b.entry && b.entry.modified);
+      });
+  const dir = sort.dir === -1 ? -1 : 1;
+  return nodes.slice().sort((a, b) => byKey(a, b) * dir);
+}
+
+// searchArchiveFiles returns every file node whose path contains the query
+// (case-insensitive), in tree order; an empty query lists all files.
+function searchArchiveFiles(root, query) {
+  const q = String(query || '').trim().toLowerCase();
+  const out = [];
+  const walk = (node) => {
+    for (const dir of node.dirs) walk(dir);
+    for (const file of node.files) {
+      if (!q || file.path.toLowerCase().includes(q)) out.push(file);
+    }
+  };
+  walk(root);
+  return out;
+}
+
 // The element base falls back to an inert class outside browsers, so
 // importing the module for SSR is safe: the class is defined (and the named
 // export exists) everywhere, while registration below stays browser-only.
@@ -2363,8 +2561,21 @@ class OwlViewElement extends ElementBase {
     if (!this.shadowRoot) {
       this.attachShadow({ mode: 'open' });
     }
+    // The archive layout follows the element's own width, so the browser can
+    // be embedded in a narrow pane on a wide screen and vice versa.
+    if (typeof ResizeObserver === 'function' && !this._resizeObserver) {
+      this._resizeObserver = new ResizeObserver(() => this._syncArchiveLayout());
+      this._resizeObserver.observe(this);
+    }
     if (this.hasAttribute('src')) {
       this.load();
+    }
+  }
+
+  disconnectedCallback() {
+    if (this._resizeObserver) {
+      this._resizeObserver.disconnect();
+      this._resizeObserver = null;
     }
   }
 
@@ -2412,6 +2623,9 @@ class OwlViewElement extends ElementBase {
     style.textContent = CSS;
     this.shadowRoot.innerHTML = '';
     this.shadowRoot.appendChild(style);
+    // During an entry preview of a split-layout archive the owning sidebar
+    // frames the content: _frame builds it and returns the mount point.
+    this._mount = this._frame ? this._frame(doc) : null;
     return doc;
   }
 
@@ -2419,7 +2633,7 @@ class OwlViewElement extends ElementBase {
     const root = doc.createElement('div');
     root.className = paged ? 'owl-doc owl-paged' : 'owl-doc';
     root.setAttribute('part', 'doc');
-    this.shadowRoot.appendChild(root);
+    (this._mount || this.shadowRoot).appendChild(root);
     return root;
   }
 
@@ -2561,6 +2775,9 @@ class OwlViewElement extends ElementBase {
     this._ir = null;
     this._manifest = null;
     this._view = null;
+    this._stack = []; // navigation frames of nested entry previews
+    this._frame = null;
+    this._layout = null;
     this._abortPending();
     const seq = (this._loadSeq = (this._loadSeq || 0) + 1);
     const ac = new AbortController();
@@ -2609,25 +2826,11 @@ class OwlViewElement extends ElementBase {
           };
         } else if (json && typeof json === 'object' && json.kind === 'owl-archive-manifest') {
           const archive = resolveArchiveManifest(json, url) || {
-            kind: 'owl-archive-manifest', schema: 1,
-            name: urlDisplayName(url) || src, format: 'zip', entries: [],
+            kind: 'owl-archive-manifest', schema: 1, name: '', format: 'zip', entries: [],
           };
-          this._view = {
-            kind: 'archive',
-            src,
-            url,
-            format: archive.format,
-            name: archive.name || urlDisplayName(url) || src,
-            mime: '',
-            original: '',
-            irUrl: '',
-            irData: null,
-            archive,
-            tree: buildArchiveTree(archive.entries),
-            dirPath: '',
-            selectedId: null,
-            listScroll: 0,
-          };
+          this._view = this._newArchiveView(archive, {
+            src, url, name: archive.name || urlDisplayName(url) || src,
+          });
         } else if (json && typeof json === 'object' && json.kind === 'owl-preview-manifest') {
           const preview = resolvePreviewManifest(json, url);
           this._view = {
@@ -2641,6 +2844,13 @@ class OwlViewElement extends ElementBase {
             irUrl: preview.ir,
             irData: null,
             preview,
+            attachments: preview.attachments,
+            attOpen: true,
+            selectedId: null,
+            contentScroll: 0,
+            order: [],
+            entryCache: new Map(),
+            frameArchive: null,
           };
         } else {
           this._view = {
@@ -2672,6 +2882,8 @@ class OwlViewElement extends ElementBase {
     this._ir = ir;
     this._manifest = null;
     this._view = null;
+    this._stack = [];
+    this._frame = null;
     this._abortPending();
     const doc = this._resetShadow();
     const root = this._newRoot(doc);
@@ -2695,6 +2907,8 @@ class OwlViewElement extends ElementBase {
     this._manifest = manifest;
     this._ir = null;
     this._view = null;
+    this._stack = [];
+    this._frame = null;
     this._abortPending();
     const ctx = this._beginRender();
     return this._renderManifest(manifest, src, { ctx }).then(({ root, error, aborted }) => {
@@ -2715,6 +2929,8 @@ class OwlViewElement extends ElementBase {
     if (loadCtx.loadSeq != null && loadCtx.loadSeq !== this._loadSeq) return null;
     const ctx = this._beginRender();
     this._viewError = null;
+    this._frame = this._frameFor(view);
+    this._layout = view.kind === 'archive' || this._frame ? this._archiveLayout() : null;
     if (view.kind === 'archive') {
       this._currentMode = undefined;
       this._currentFormat = view.format;
@@ -2743,10 +2959,70 @@ class OwlViewElement extends ElementBase {
       onSelect: (id) => this._selectMode(id),
     } : null;
     const back = view.back || null;
-    if (plan.mode === 'original') {
-      return this._renderOriginal(view, plan, modeSwitch, back, ctx);
+    const root = plan.mode === 'original'
+      ? await this._renderOriginal(view, plan, modeSwitch, back, ctx)
+      : await this._renderIRView(view, plan, modeSwitch, back, ctx);
+    // A nested archive takes over the view inside _renderIRView and owns
+    // its chrome (sidebar + listing), so no document post-processing runs.
+    if (!root || this._view !== view || !ctx.isCurrent()) return root;
+    this._afterContentRender(root, view, ctx);
+    return root;
+  }
+
+  // _afterContentRender appends the attachments panel of a document that
+  // carries one and restores the content scroll position saved when an
+  // attachment was opened from this view.
+  _afterContentRender(root, view, ctx) {
+    if (Array.isArray(view.attachments) && view.attachments.length) {
+      this._appendAttachments(root, view);
     }
-    return this._renderIRView(view, plan, modeSwitch, back, ctx);
+    const area = root.querySelector('.owl-page-area');
+    const saved = view.contentScroll || 0;
+    if (area && saved > 0) {
+      area.scrollTop = saved;
+      const restore = () => {
+        if (ctx.isCurrent()) area.scrollTop = saved;
+      };
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(restore);
+      else setTimeout(restore, 0);
+    }
+  }
+
+  // _appendAttachments renders the attachments list below a document body.
+  // Rows are archive entry rows; opening one goes through the on-demand
+  // entry preview with Back to this document (position preserved).
+  _appendAttachments(root, view) {
+    const doc = root.ownerDocument;
+    const panel = doc.createElement('section');
+    panel.className = 'owl-attachments' + (view.attOpen === false ? ' owl-collapsed' : '');
+    panel.setAttribute('part', 'attachments');
+    panel.setAttribute('aria-label', 'attachments');
+    const head = doc.createElement('button');
+    head.type = 'button';
+    head.className = 'owl-attachments-head';
+    head.setAttribute('part', 'attachments-toggle');
+    head.setAttribute('aria-expanded', view.attOpen === false ? 'false' : 'true');
+    head.textContent = `Attachments (${view.attachments.length})`;
+    head.addEventListener('click', () => {
+      view.attOpen = !view.attOpen;
+      panel.classList.toggle('owl-collapsed', !view.attOpen);
+      head.setAttribute('aria-expanded', view.attOpen ? 'true' : 'false');
+    });
+    panel.appendChild(head);
+    const list = doc.createElement('div');
+    list.className = 'owl-attachments-list owl-archive-list';
+    list.setAttribute('part', 'attachments-list');
+    list.setAttribute('role', 'list');
+    view.attachments.forEach((entry) => {
+      list.appendChild(this._entryItem(doc, entry, {
+        name: archiveBaseName(entry.path) || entry.path || entry.id,
+        selected: entry.id === view.selectedId,
+        onOpen: () => this._openEntry(view, entry),
+      }));
+    });
+    panel.appendChild(list);
+    root.appendChild(panel);
+    view.order = view.attachments.filter((entry) => entry.ir || entry.original);
   }
 
   _selectMode(mode) {
@@ -2760,19 +3036,42 @@ class OwlViewElement extends ElementBase {
 
   async _renderIRView(view, plan, modeSwitch, back, ctx) {
     let data = view.irData;
-    if (!data) {
+    while (!data) {
       this._showLoadingView(view);
       try {
         const res = await fetch(view.irUrl, { signal: ctx.signal });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         const url = res.url || view.irUrl;
-        const next = (json && typeof json === 'object' && json.kind === 'owl-slice-manifest')
-          ? { kind: 'slice', manifest: json, url }
-          : { kind: 'ir', ir: json, url };
         if (!ctx.isCurrent()) return null;
-        view.irData = next;
-        data = next;
+        if (json && typeof json === 'object' && json.kind === 'owl-preview-manifest') {
+          // A nested preview manifest (a forwarded mail with its own
+          // attachments, say) describes this entry's sources: fold it into
+          // the view and resolve the mode again. The hop bound stops a
+          // manifest chain that loops back on itself.
+          view.previewHops = (view.previewHops || 0) + 1;
+          if (view.previewHops > 8) throw new Error('owl-view: nested owl-preview-manifest chain is too deep');
+          const preview = resolvePreviewManifest(json, url);
+          view.attachments = preview.attachments;
+          view.attOpen = view.attOpen !== false;
+          view.irUrl = preview.ir;
+          view.original = view.original || preview.original;
+          view.mime = view.mime || preview.mime;
+          view.format = view.format || preview.format;
+          view.name = view.name || preview.name;
+          return this._renderView(this.getAttribute('mode') || 'auto');
+        }
+        data = (json && typeof json === 'object' && json.kind === 'owl-slice-manifest')
+          ? { kind: 'slice', manifest: json, url }
+          : (json && typeof json === 'object' && json.kind === 'owl-archive-manifest')
+            ? {
+              kind: 'archive', url,
+              archive: resolveArchiveManifest(json, url) || {
+                kind: 'owl-archive-manifest', schema: 1, name: view.name, format: view.format || 'zip', entries: [],
+              },
+            }
+            : { kind: 'ir', ir: json, url };
+        view.irData = data;
       } catch (error) {
         if (!ctx.isCurrent() || ctx.signal.aborted) return null;
         const err = new Error(`owl-view: failed to load IR for ${view.src}: ${error.message}`);
@@ -2782,6 +3081,20 @@ class OwlViewElement extends ElementBase {
       }
     }
     if (!ctx.isCurrent()) return null;
+    if (data.kind === 'archive') {
+      // Nested archive (a ZIP inside an archive or a mail attachment): its
+      // listing takes over the view; Back returns to the opening listing.
+      const nested = this._newArchiveView(data.archive, {
+        src: view.src, url: data.url, name: view.name, back: view.back, entry: view.entry,
+      });
+      view.nested = nested;
+      this._view = nested;
+      this._frame = null;
+      this._layout = this._archiveLayout();
+      this._currentMode = undefined;
+      this._currentFormat = nested.format;
+      return this._renderArchive(nested, ctx);
+    }
     const displayName = view.kind === 'preview' && view.preview && view.preview.name
       ? documentName({ name: view.preview.name })
       : (view.kind === 'entry' ? view.name : undefined);
@@ -3095,70 +3408,281 @@ class OwlViewElement extends ElementBase {
     return { root, error: null };
   }
 
-  _archiveNavigate(view, dirPath) {
-    view.dirPath = dirPath;
-    view.listScroll = 0;
-    view.selectedId = null;
-    this._renderView('auto');
+  // _newArchiveView creates the browser state of one archive listing: a
+  // top-level owl-archive-manifest or a nested archive opened from an entry.
+  _newArchiveView(archive, { src, url, name, back = null, entry = null }) {
+    return {
+      kind: 'archive',
+      src,
+      url,
+      format: archive.format,
+      name: name || archive.name,
+      mime: '',
+      original: '',
+      irUrl: '',
+      irData: null,
+      archive,
+      tree: buildArchiveTree(archive.entries),
+      dirPath: '',
+      selectedId: null,
+      listScroll: 0,
+      query: '',
+      sortKey: 'default',
+      sortDir: 1,
+      collapsed: new Set(),
+      showTree: false,
+      order: [],
+      entryCache: new Map(),
+      back,
+      entry,
+    };
   }
 
-  _archiveBack(archiveView) {
-    this._view = archiveView;
-    if (this.hasAttribute('mode') && this.getAttribute('mode') !== 'auto') {
-      this._suppressAttrRender = true;
-      this.setAttribute('mode', 'auto');
-      this._suppressAttrRender = false;
+  // Navigation stack: opening an archive entry or an attachment pushes a
+  // frame naming the listing/document to return to plus the mode attribute
+  // at that moment. Back pops one frame, so nested paths (archive → entry →
+  // nested archive → entry, or mail → attachment → forwarded mail → …)
+  // unwind one level at a time with position and mode restored.
+  _saveOwnerState(owner) {
+    if (this._view !== owner) return;
+    if (owner.kind === 'archive') {
+      const list = this.shadowRoot && this.shadowRoot.querySelector('[part="archive-list"]');
+      if (list) owner.listScroll = list.scrollTop;
+      return;
     }
+    const area = this.shadowRoot && this.shadowRoot.querySelector('.owl-page-area');
+    owner.contentScroll = area ? area.scrollTop : 0;
+  }
+
+  // _restoreModeAttr puts the mode attribute back to the value recorded when
+  // a frame was pushed; an absent attribute comes back as the documented
+  // "auto" reset after a mode toggle inside the preview.
+  _restoreModeAttr(modeAttr) {
+    if (this.getAttribute('mode') === modeAttr) return;
+    this._suppressAttrRender = true;
+    this.setAttribute('mode', modeAttr == null ? 'auto' : modeAttr);
+    this._suppressAttrRender = false;
+  }
+
+  _goBack() {
+    const frame = this._stack.pop();
+    if (!frame) return Promise.resolve(null);
+    this._view = frame.view;
+    this._restoreModeAttr(frame.modeAttr);
+    return this._renderView(frame.modeAttr || 'auto');
+  }
+
+  // _returnTo unwinds to a listing the user navigated to directly (a sidebar
+  // folder click while an entry preview is open), dropping the frames above.
+  _returnTo(view) {
+    if (this._view === view) return this._renderView('auto');
+    let frame = null;
+    while (this._stack.length) {
+      frame = this._stack.pop();
+      if (frame.view === view) break;
+    }
+    this._view = view;
+    if (frame && frame.view === view) this._restoreModeAttr(frame.modeAttr);
     return this._renderView('auto');
   }
 
-  _openArchiveEntry(archiveView, entry) {
-    const list = this.shadowRoot && this.shadowRoot.querySelector('.owl-archive-list');
-    if (list) archiveView.listScroll = list.scrollTop;
-    archiveView.selectedId = entry.id;
-    const name = archiveBaseName(entry.path) || entry.id;
-    const format = entry.format || formatFromMime(entry.mime) || formatFromName(entry.path);
-    const entryView = {
-      kind: 'entry',
-      src: archiveView.src,
-      url: entry.ir || entry.original || archiveView.url,
-      name,
-      format,
-      mime: entry.mime || '',
-      original: entry.original || '',
-      irUrl: entry.ir || '',
-      irData: null,
-      entry,
-      archive: archiveView,
-      back: {
-        label: 'Back',
-        title: 'Back to archive files',
-        onClick: () => this._archiveBack(archiveView),
-      },
-    };
+  // _openEntry previews an archive entry or an attachment on demand. push
+  // adds a navigation frame (previous/next reuse the frame they sit on); the
+  // per-listing cache keeps loaded previews by entry ID so reopening one
+  // never refetches, and a new src (archive version) starts a fresh cache.
+  _openEntry(owner, entry, { push = true } = {}) {
+    if (push) this._saveOwnerState(owner);
+    owner.selectedId = entry.id;
+    const order = owner.order || [];
+    const index = order.indexOf(entry);
+    const cached = owner.entryCache.get(entry.id);
+    let entryView = cached ? (cached.nested || cached) : null;
+    if (!entryView) {
+      const name = archiveBaseName(entry.path) || entry.path || entry.id;
+      const format = entry.format || formatFromMime(entry.mime) || formatFromName(entry.path);
+      entryView = {
+        kind: 'entry',
+        src: owner.src,
+        url: entry.ir || entry.original || owner.url,
+        name,
+        format,
+        mime: entry.mime || '',
+        original: entry.original || '',
+        irUrl: entry.ir || '',
+        irData: null,
+        attachments: [],
+        attOpen: true,
+        selectedId: null,
+        contentScroll: 0,
+        order: [],
+        entryCache: new Map(),
+        entry,
+        archive: owner.kind === 'archive' ? owner : null,
+        // The archive whose sidebar frames this preview in the split layout.
+        frameArchive: owner.kind === 'archive' ? owner : owner.frameArchive,
+        back: {
+          label: 'Back',
+          title: owner.kind === 'archive' ? 'Back to archive files' : 'Back to document',
+          onClick: () => this._goBack(),
+        },
+      };
+      owner.entryCache.set(entry.id, entryView);
+    }
+    entryView.nav = { owner, index };
+    entryView.back.prevNext = order.length > 1 ? {
+      hasPrev: index > 0,
+      hasNext: index >= 0 && index < order.length - 1,
+      prevName: index > 0 ? archiveBaseName(order[index - 1].path) : '',
+      nextName: index >= 0 && index < order.length - 1 ? archiveBaseName(order[index + 1].path) : '',
+      onPrev: () => this._openNeighbor(-1),
+      onNext: () => this._openNeighbor(1),
+    } : null;
+    if (push) this._stack.push({ view: owner, modeAttr: this.getAttribute('mode') });
     this._view = entryView;
     this.dispatchEvent(new CustomEvent('owl-entry', { detail: { entry } }));
     return this._renderView(this.getAttribute('mode') || 'auto');
   }
 
-  _renderArchive(view, ctx) {
-    if (!ctx.isCurrent()) return null;
-    const doc = this._resetShadow();
-    const root = this._newRoot(doc, true);
-    root.classList.add('owl-archive');
-    const dir = findArchiveDir(view.tree, view.dirPath);
-    view.dirPath = dir.path;
-    if (!this.hasAttribute('no-toolbar')) {
-      buildToolbar({ format: view.format, name: view.name }, root, doc, {
-        hideName: this.hasAttribute('hide-name'),
-        noToolbar: this.hasAttribute('no-toolbar'),
-        noZoom: true,
-      });
+  _openNeighbor(delta) {
+    const view = this._view;
+    if (!view || !view.nav) return Promise.resolve(null);
+    const { owner, index } = view.nav;
+    const target = (owner.order || [])[index + delta];
+    if (!target) return Promise.resolve(null);
+    return this._openEntry(owner, target, { push: false });
+  }
+
+  _archiveNavigate(view, dirPath) {
+    view.dirPath = dirPath;
+    view.listScroll = 0;
+    view.selectedId = null;
+    view.showTree = false;
+    // The target folder's ancestors stay expanded in the tree.
+    const segs = splitArchivePath(dirPath);
+    for (let i = 1; i < segs.length; i++) view.collapsed.delete(segs.slice(0, i).join('/'));
+    if (this._view !== view) return this._returnTo(view);
+    return this._renderView('auto');
+  }
+
+  _archiveToggleDir(view, path) {
+    if (view.collapsed.has(path)) view.collapsed.delete(path);
+    else view.collapsed.add(path);
+    const old = this.shadowRoot && this.shadowRoot.querySelector('[part="archive-tree"]');
+    if (old) old.replaceWith(this._buildArchiveTree(old.ownerDocument, view));
+    const caret = Array.from(this.shadowRoot.querySelectorAll('[part="archive-caret"]'))
+      .find((b) => b.dataset.path === path);
+    if (caret) caret.focus();
+  }
+
+  _archiveSearch(view, query) {
+    view.query = query;
+    view.listScroll = 0;
+    view.selectedId = null;
+    if (this._view !== view) {
+      // A sidebar search while an entry preview is open returns to the listing.
+      return Promise.resolve(this._returnTo(view)).then(() => this._refocus('[part="archive-search"]', view.query.length));
     }
+    // The sidebar (and the focused input) stays in place; the bar, the page
+    // and the list refresh around it, so IME composition is not interrupted.
+    view.showTree = false;
+    this._refreshArchiveChrome(view);
+    return null;
+  }
+
+  _archiveSort(view, key, dir) {
+    view.sortKey = key;
+    view.sortDir = dir;
+    view.listScroll = 0;
+    const done = () => this._refocus('[part="archive-sort"]');
+    return Promise.resolve(this._view !== view ? this._returnTo(view) : this._renderView('auto')).then(done);
+  }
+
+  _refocus(selector, caret) {
+    const el = this.shadowRoot && this.shadowRoot.querySelector(selector);
+    if (!el || typeof el.focus !== 'function') return;
+    el.focus();
+    if (caret != null && typeof el.setSelectionRange === 'function') {
+      try {
+        el.setSelectionRange(caret, caret);
+      } catch {
+        // inputs without a selection API keep the default caret
+      }
+    }
+  }
+
+  // _archiveLayout picks the archive layout from the element's own width so
+  // the browser also adapts when embedded in a narrow pane on a wide screen.
+  _archiveLayout() {
+    const rect = typeof this.getBoundingClientRect === 'function' ? this.getBoundingClientRect() : null;
+    return rect && rect.width >= ARCHIVE_SPLIT_WIDTH ? 'split' : 'single';
+  }
+
+  // _frameFor returns the sidebar frame builder for entry previews in the
+  // split layout: the owning archive's search/sort/tree stay visible and the
+  // preview renders in the right pane. Listings (which build their own
+  // sidebar) and narrow layouts render without a frame.
+  _frameFor(view) {
+    const archive = view && view.frameArchive;
+    if (!archive || view.kind === 'archive' || this._archiveLayout() !== 'split') return null;
+    return (doc) => {
+      const frame = doc.createElement('div');
+      frame.className = 'owl-archive-frame';
+      frame.setAttribute('part', 'archive-frame');
+      frame.appendChild(this._buildArchiveSide(doc, archive));
+      const main = doc.createElement('div');
+      main.className = 'owl-archive-main';
+      main.setAttribute('part', 'archive-main');
+      frame.appendChild(main);
+      this.shadowRoot.appendChild(frame);
+      return main;
+    };
+  }
+
+  // _syncArchiveLayout re-renders when the element crosses the split-view
+  // width threshold (ResizeObserver). View state lives on the view objects,
+  // so directory, query, sort and selection survive the re-render.
+  _syncArchiveLayout() {
+    if (!this._layout || !this._view || !this.isConnected) return;
+    if (this._archiveLayout() === this._layout) return;
+    this._renderView(this._view.kind === 'archive' ? 'auto' : (this.getAttribute('mode') || 'auto'));
+  }
+
+  _archiveCountText(view) {
+    if (view.query.trim()) {
+      const n = searchArchiveFiles(view.tree, view.query).length;
+      return `${n} match${n === 1 ? '' : 'es'}`;
+    }
+    const dir = findArchiveDir(view.tree, view.dirPath);
+    const total = dir.dirs.length + dir.files.length;
+    return `${total} item${total === 1 ? '' : 's'}`;
+  }
+
+  // _buildArchiveBar renders the archive bar: tree/list page toggle (narrow
+  // layout), parent-folder button, breadcrumb (or the active search) and the
+  // item/match count. It is rebuilt in place while a search is typed, so the
+  // search input itself is never replaced (that would break IME composition).
+  _buildArchiveBar(doc, view) {
+    const layout = this._archiveLayout();
+    const searching = !!view.query.trim();
+    const dir = findArchiveDir(view.tree, view.dirPath);
     const bar = doc.createElement('div');
     bar.className = 'owl-archive-bar';
     bar.setAttribute('part', 'archive-bar');
-    if (dir.path) {
+    if (layout === 'single') {
+      // One page at a time: the toggle switches between listing and tree.
+      const toggle = doc.createElement('button');
+      toggle.type = 'button';
+      toggle.setAttribute('part', 'archive-tree-toggle');
+      toggle.textContent = view.showTree ? 'Files' : 'Folders';
+      toggle.addEventListener('click', () => {
+        view.showTree = !view.showTree;
+        this._refreshArchiveChrome(view);
+        const page = this.shadowRoot.querySelector('[part="archive-page"]');
+        if (page) page.replaceChildren(view.showTree ? this._buildArchiveTree(doc, view) : this._buildArchiveList(doc, view));
+      });
+      bar.appendChild(toggle);
+    }
+    if (dir.path && !searching && !view.showTree) {
       const up = doc.createElement('button');
       up.type = 'button';
       up.setAttribute('part', 'archive-up');
@@ -3172,7 +3696,7 @@ class OwlViewElement extends ElementBase {
     crumbs.className = 'owl-breadcrumb';
     crumbs.setAttribute('part', 'breadcrumb');
     crumbs.setAttribute('aria-label', 'archive path');
-    const addCrumb = (label, path, current) => {
+    const addCrumb = (label, path, current, onClick) => {
       if (crumbs.childNodes.length) {
         const sep = doc.createElement('span');
         sep.className = 'owl-breadcrumb-sep';
@@ -3187,110 +3711,219 @@ class OwlViewElement extends ElementBase {
         btn.setAttribute('aria-current', 'true');
         btn.disabled = true;
       } else {
-        btn.addEventListener('click', () => this._archiveNavigate(view, path));
+        btn.addEventListener('click', onClick || (() => this._archiveNavigate(view, path)));
       }
       crumbs.appendChild(btn);
+      return btn;
     };
-    addCrumb(view.name || 'Archive', '', !dir.path);
-    let acc = '';
-    dir.path.split('/').filter(Boolean).forEach((seg, idx, all) => {
-      acc = acc ? `${acc}/${seg}` : seg;
-      addCrumb(seg, acc, idx === all.length - 1);
-    });
+    if (searching) {
+      const query = view.query.trim();
+      addCrumb(view.name || 'Archive', '', false, () => this._archiveSearch(view, ''));
+      addCrumb(`Search: ${query}`, '', true).title = query;
+    } else {
+      addCrumb(view.name || 'Archive', '', !dir.path);
+      let acc = '';
+      dir.path.split('/').filter(Boolean).forEach((seg, idx, all) => {
+        acc = acc ? `${acc}/${seg}` : seg;
+        addCrumb(seg, acc, idx === all.length - 1);
+      });
+    }
     bar.appendChild(crumbs);
     const count = doc.createElement('span');
     count.className = 'owl-archive-count';
     count.setAttribute('part', 'archive-count');
-    const total = dir.dirs.length + dir.files.length;
-    count.textContent = `${total} item${total === 1 ? '' : 's'}`;
+    count.textContent = this._archiveCountText(view);
     bar.appendChild(count);
-    root.appendChild(bar);
+    return bar;
+  }
 
+  // _refreshArchiveChrome replaces the bar and the list/page of the archive
+  // view on screen without touching the sidebar (search input, sort select,
+  // tree) or the toolbar.
+  _refreshArchiveChrome(view) {
+    const doc = this.shadowRoot.ownerDocument;
+    const bar = this.shadowRoot.querySelector('[part="archive-bar"]');
+    if (bar) bar.replaceWith(this._buildArchiveBar(doc, view));
+    const list = this._buildArchiveList(doc, view);
+    const page = this.shadowRoot.querySelector('[part="archive-page"]');
+    const old = this.shadowRoot.querySelector('[part="archive-list"]');
+    if (page) page.replaceChildren(list);
+    else if (old) old.replaceWith(list);
+    // The query may have changed elsewhere (breadcrumb root clears it).
+    const input = this.shadowRoot.querySelector('[part="archive-search"]');
+    if (input && input.value !== view.query) input.value = view.query;
+  }
+
+  _renderArchive(view, ctx) {
+    if (!ctx.isCurrent()) return null;
+    // Re-rendering the listing already on screen (layout change) keeps its scroll.
+    if (this._view === view) {
+      const current = this.shadowRoot && this.shadowRoot.querySelector('[part="archive-list"]');
+      if (current) view.listScroll = current.scrollTop;
+    }
+    const doc = this._resetShadow();
+    const root = this._newRoot(doc, true);
+    root.classList.add('owl-archive');
+    const layout = this._archiveLayout();
+    root.dataset.layout = layout;
+    view.dirPath = findArchiveDir(view.tree, view.dirPath).path;
+    if (!this.hasAttribute('no-toolbar')) {
+      buildToolbar({ format: view.format, name: view.name }, root, doc, {
+        hideName: this.hasAttribute('hide-name'),
+        noToolbar: this.hasAttribute('no-toolbar'),
+        noZoom: true,
+        back: view.back,
+      });
+    }
+    this._ensureBackChrome(root, doc, view.back);
+    const body = doc.createElement('div');
+    body.className = 'owl-archive-frame';
+    body.setAttribute('part', 'archive-frame');
+    const main = doc.createElement('div');
+    main.className = 'owl-archive-main';
+    main.setAttribute('part', 'archive-main');
+    if (layout === 'split') {
+      body.appendChild(this._buildArchiveSide(doc, view));
+      main.appendChild(this._buildArchiveList(doc, view));
+    } else {
+      main.appendChild(this._buildArchiveTools(doc, view));
+      // The page holds the listing or the tree; switching replaces only this
+      // container so the tools row above keeps its focus.
+      const page = doc.createElement('div');
+      page.className = 'owl-archive-page';
+      page.setAttribute('part', 'archive-page');
+      page.appendChild(view.showTree ? this._buildArchiveTree(doc, view) : this._buildArchiveList(doc, view));
+      main.appendChild(page);
+    }
+    body.appendChild(main);
+    root.appendChild(this._buildArchiveBar(doc, view));
+    root.appendChild(body);
+    const list = body.querySelector('[part="archive-list"]');
+    const savedScroll = view.listScroll || 0;
+    if (list && savedScroll > 0) {
+      list.scrollTop = savedScroll;
+      const restore = () => {
+        if (ctx.isCurrent()) list.scrollTop = savedScroll;
+      };
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(restore);
+      else setTimeout(restore, 0);
+    }
+    return root;
+  }
+
+  // Search and sort tools shared by the split-view sidebar and the
+  // single-page tools row.
+  _buildArchiveTools(doc, view) {
+    const tools = doc.createElement('div');
+    tools.className = 'owl-archive-tools';
+    tools.setAttribute('part', 'archive-tools');
+    const search = doc.createElement('input');
+    search.type = 'search';
+    search.className = 'owl-archive-search';
+    search.setAttribute('part', 'archive-search');
+    search.placeholder = 'Search';
+    search.setAttribute('aria-label', 'search archive');
+    search.value = view.query;
+    search.addEventListener('input', () => this._archiveSearch(view, search.value));
+    const sort = doc.createElement('select');
+    sort.className = 'owl-archive-sort';
+    sort.setAttribute('part', 'archive-sort');
+    sort.setAttribute('aria-label', 'sort files');
+    for (const [value, label] of [['default', 'Default'], ['name', 'Name'], ['size', 'Size'], ['modified', 'Date']]) {
+      const option = doc.createElement('option');
+      option.value = value;
+      option.textContent = label;
+      sort.appendChild(option);
+    }
+    sort.value = view.sortKey;
+    sort.addEventListener('change', () => this._archiveSort(view, sort.value, view.sortDir));
+    const direction = doc.createElement('button');
+    direction.type = 'button';
+    direction.className = 'owl-archive-sort-dir';
+    direction.setAttribute('part', 'archive-sort-dir');
+    direction.textContent = view.sortDir === -1 ? '↓' : '↑';
+    direction.title = view.sortDir === -1 ? 'descending' : 'ascending';
+    direction.setAttribute('aria-label', direction.title);
+    direction.disabled = view.sortKey === 'default';
+    direction.addEventListener('click', () => this._archiveSort(view, view.sortKey, -view.sortDir));
+    tools.append(search, sort, direction);
+    return tools;
+  }
+
+  _buildArchiveSide(doc, view) {
+    const side = doc.createElement('aside');
+    side.className = 'owl-archive-side';
+    side.setAttribute('part', 'archive-side');
+    side.appendChild(this._buildArchiveTools(doc, view));
+    side.appendChild(this._buildArchiveTree(doc, view));
+    return side;
+  }
+
+  // Collapsible folder tree: folders only (files stay in the listing), the
+  // current folder marked, ancestors kept expanded by _archiveNavigate.
+  _buildArchiveTree(doc, view) {
+    const tree = doc.createElement('div');
+    tree.className = 'owl-archive-tree';
+    tree.setAttribute('part', 'archive-tree');
+    tree.setAttribute('role', 'tree');
+    tree.setAttribute('aria-label', 'folders');
+    const add = (node, depth) => {
+      for (const dir of sortArchiveNodes(node.dirs, { key: view.sortKey, dir: view.sortDir })) {
+        const row = doc.createElement('div');
+        row.className = 'owl-archive-tree-row';
+        row.setAttribute('role', 'none');
+        row.style.setProperty('--owl-tree-depth', String(depth));
+        const open = !view.collapsed.has(dir.path);
+        const caret = doc.createElement('button');
+        caret.type = 'button';
+        caret.className = 'owl-archive-caret';
+        caret.setAttribute('part', 'archive-caret');
+        caret.dataset.path = dir.path;
+        caret.textContent = dir.dirs.length ? (open ? '▾' : '▸') : '·';
+        caret.disabled = !dir.dirs.length;
+        caret.setAttribute('aria-label', `${open ? 'collapse' : 'expand'} ${dir.name}`);
+        caret.addEventListener('click', () => this._archiveToggleDir(view, dir.path));
+        const btn = doc.createElement('button');
+        btn.type = 'button';
+        btn.className = 'owl-archive-tree-btn';
+        btn.setAttribute('part', 'archive-tree-btn');
+        btn.setAttribute('role', 'treeitem');
+        btn.textContent = dir.name;
+        btn.title = dir.path;
+        if (dir.path === view.dirPath) btn.setAttribute('aria-current', 'true');
+        btn.addEventListener('click', () => this._archiveNavigate(view, dir.path));
+        row.append(caret, btn);
+        tree.appendChild(row);
+        if (open) add(dir, depth + 1);
+      }
+    };
+    add(view.tree, 0);
+    if (!view.tree.dirs.length) {
+      const empty = doc.createElement('div');
+      empty.className = 'owl-archive-tree-empty';
+      empty.textContent = 'No folders';
+      tree.appendChild(empty);
+    }
+    return tree;
+  }
+
+  // _buildArchiveList renders the current folder (folders first) or the flat
+  // search results (folder path shown next to the name), in the active sort
+  // order, and records the openable entries as the previous/next sequence.
+  _buildArchiveList(doc, view) {
+    const searching = !!view.query.trim();
+    const dir = findArchiveDir(view.tree, view.dirPath);
+    const sort = { key: view.sortKey, dir: view.sortDir };
+    const dirs = searching ? [] : sortArchiveNodes(dir.dirs, sort);
+    const files = searching
+      ? sortArchiveNodes(searchArchiveFiles(view.tree, view.query), sort)
+      : sortArchiveNodes(dir.files, sort);
     const list = doc.createElement('div');
     list.className = 'owl-archive-list';
     list.setAttribute('part', 'archive-list');
     list.setAttribute('role', 'list');
     list.tabIndex = 0;
-    const icon = (isDir) => {
-      const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.setAttribute('viewBox', '0 0 16 16');
-      svg.setAttribute('width', '14');
-      svg.setAttribute('height', '14');
-      svg.setAttribute('aria-hidden', 'true');
-      svg.setAttribute('class', 'owl-archive-icon');
-      svg.setAttribute('part', 'archive-icon');
-      const path = doc.createElementNS('http://www.w3.org/2000/svg', 'path');
-      path.setAttribute('d', isDir ? 'M1.5 3.5h4l1.5 1.5h7.5v7.5h-13z' : 'M3 1.5h6l4 4v9H3z');
-      path.setAttribute('fill', 'none');
-      path.setAttribute('stroke', 'currentColor');
-      path.setAttribute('stroke-width', '1.2');
-      path.setAttribute('stroke-linejoin', 'round');
-      svg.appendChild(path);
-      return svg;
-    };
-    const addMeta = (row, entry, includeSize) => {
-      if (includeSize && entry && entry.size > 0) {
-        const size = doc.createElement('span');
-        size.className = 'owl-archive-meta';
-        size.setAttribute('part', 'archive-meta');
-        size.textContent = formatArchiveSize(entry.size);
-        row.appendChild(size);
-      }
-      if (entry && entry.modified) {
-        const modified = doc.createElement('span');
-        modified.className = 'owl-archive-meta';
-        modified.setAttribute('part', 'archive-meta');
-        modified.textContent = entry.modified;
-        row.appendChild(modified);
-      }
-    };
-    const addFileRow = (file) => {
-      const entry = file.entry;
-      const item = doc.createElement('div');
-      item.className = 'owl-archive-item';
-      item.setAttribute('role', 'listitem');
-      const row = doc.createElement('button');
-      row.type = 'button';
-      row.className = 'owl-archive-row owl-archive-file';
-      row.setAttribute('part', 'archive-row');
-      row.dataset.entryId = entry.id;
-      row.dataset.path = file.path;
-      row.appendChild(icon(false));
-      const nameEl = doc.createElement('span');
-      nameEl.className = 'owl-archive-name';
-      nameEl.setAttribute('part', 'archive-name');
-      nameEl.textContent = file.name;
-      nameEl.title = file.name;
-      row.appendChild(nameEl);
-      if (entry.format) {
-        const fmt = doc.createElement('span');
-        fmt.className = 'owl-archive-chip';
-        fmt.setAttribute('part', 'archive-format');
-        fmt.textContent = entry.format.toUpperCase();
-        row.appendChild(fmt);
-      }
-      const status = archiveEntryStatus(entry);
-      if (status) {
-        const chip = doc.createElement('span');
-        chip.className = 'owl-archive-chip';
-        chip.setAttribute('part', 'archive-status');
-        chip.textContent = status;
-        if (entry.error) chip.title = entry.error;
-        row.appendChild(chip);
-      }
-      addMeta(row, entry, true);
-      const clickable = !!(entry.ir || entry.original);
-      if (!clickable) {
-        row.disabled = true;
-        if (entry.error) row.title = entry.error;
-      } else {
-        if (entry.id === view.selectedId) row.dataset.selected = 'true';
-        row.addEventListener('click', () => this._openArchiveEntry(view, entry));
-      }
-      item.appendChild(row);
-      return item;
-    };
-    const addDirRow = (folder) => {
+    for (const folder of dirs) {
       const item = doc.createElement('div');
       item.className = 'owl-archive-item';
       item.setAttribute('role', 'listitem');
@@ -3299,38 +3932,94 @@ class OwlViewElement extends ElementBase {
       row.className = 'owl-archive-row owl-archive-dir';
       row.setAttribute('part', 'archive-row');
       row.dataset.path = folder.path;
-      row.appendChild(icon(true));
+      row.appendChild(archiveIcon(doc, true));
       const nameEl = doc.createElement('span');
       nameEl.className = 'owl-archive-name';
       nameEl.setAttribute('part', 'archive-name');
       nameEl.textContent = folder.name;
       nameEl.title = folder.name;
       row.appendChild(nameEl);
-      addMeta(row, folder.entry, false);
+      archiveMeta(doc, row, folder.entry, false);
       row.addEventListener('click', () => this._archiveNavigate(view, folder.path));
       item.appendChild(row);
-      return item;
-    };
-    for (const folder of dir.dirs) list.appendChild(addDirRow(folder));
-    for (const file of dir.files) list.appendChild(addFileRow(file));
-    if (!dir.dirs.length && !dir.files.length) {
+      list.appendChild(item);
+    }
+    for (const file of files) {
+      const parent = archiveParentPath(file.path);
+      list.appendChild(this._entryItem(doc, file.entry, {
+        name: file.name,
+        pathMeta: searching && parent ? `${parent}/` : '',
+        selected: file.entry.id === view.selectedId,
+        onOpen: () => this._openEntry(view, file.entry),
+      }));
+    }
+    if (!dirs.length && !files.length) {
       const empty = doc.createElement('div');
       empty.className = 'owl-archive-empty';
       empty.setAttribute('part', 'archive-empty');
-      empty.textContent = dir.path ? 'Empty folder' : 'Empty archive';
+      empty.textContent = searching ? 'No matches' : (dir.path ? 'Empty folder' : 'Empty archive');
       list.appendChild(empty);
     }
-    root.appendChild(list);
-    const savedScroll = view.listScroll || 0;
-    list.scrollTop = savedScroll;
-    if (savedScroll > 0) {
-      const restore = () => {
-        if (ctx.isCurrent()) list.scrollTop = savedScroll;
-      };
-      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(restore);
-      else setTimeout(restore, 0);
+    view.order = files.map((f) => f.entry).filter((entry) => entry.ir || entry.original);
+    const count = this.shadowRoot && this.shadowRoot.querySelector('[part="archive-count"]');
+    if (count) count.textContent = this._archiveCountText(view);
+    return list;
+  }
+
+  // _entryItem renders one file/attachment row: icon, name, optional folder
+  // path, format and status chips, size/modified metadata. Rows without a
+  // preview source stay visible but disabled (one broken entry never blocks
+  // browsing the rest).
+  _entryItem(doc, entry, { name, pathMeta = '', selected = false, onOpen = null }) {
+    const item = doc.createElement('div');
+    item.className = 'owl-archive-item';
+    item.setAttribute('role', 'listitem');
+    const row = doc.createElement('button');
+    row.type = 'button';
+    row.className = 'owl-archive-row owl-archive-file';
+    row.setAttribute('part', 'archive-row');
+    row.dataset.entryId = entry.id;
+    row.dataset.path = entry.path || name;
+    row.appendChild(archiveIcon(doc, false));
+    const nameEl = doc.createElement('span');
+    nameEl.className = 'owl-archive-name';
+    nameEl.setAttribute('part', 'archive-name');
+    nameEl.textContent = name;
+    nameEl.title = entry.path || name;
+    row.appendChild(nameEl);
+    if (pathMeta) {
+      const path = doc.createElement('span');
+      path.className = 'owl-archive-path';
+      path.setAttribute('part', 'archive-path');
+      path.textContent = pathMeta;
+      row.appendChild(path);
     }
-    return root;
+    if (entry.format) {
+      const fmt = doc.createElement('span');
+      fmt.className = 'owl-archive-chip';
+      fmt.setAttribute('part', 'archive-format');
+      fmt.textContent = entry.format.toUpperCase();
+      row.appendChild(fmt);
+    }
+    const status = archiveEntryStatus(entry);
+    if (status) {
+      const chip = doc.createElement('span');
+      chip.className = 'owl-archive-chip';
+      chip.setAttribute('part', 'archive-status');
+      chip.textContent = status;
+      if (entry.error) chip.title = entry.error;
+      row.appendChild(chip);
+    }
+    archiveMeta(doc, row, entry, true);
+    if (!(entry.ir || entry.original) || !onOpen) {
+      row.disabled = true;
+      if (entry.error) row.title = entry.error;
+    } else {
+      if (selected) row.dataset.selected = 'true';
+      row.addEventListener('click', onOpen);
+    }
+    item.appendChild(row);
+    return item;
   }
 
   showError(message) {

@@ -400,3 +400,316 @@ describe('owl-view archive manifest browsing', () => {
     expect(el.shadowRoot.querySelector('[part="archive-count"]').textContent).toBe('0 items');
   });
 });
+
+const names = (el) => rows(el).map((r) => r.querySelector('[part="archive-name"]').textContent);
+const crumbs = (el) => Array.from(el.shadowRoot.querySelectorAll('button[part="breadcrumb-btn"]')).map((b) => b.textContent);
+const treeNames = (el) => Array.from(el.shadowRoot.querySelectorAll('[part="archive-tree-btn"]')).map((b) => b.textContent);
+const treeButton = (el, name) => Array.from(el.shadowRoot.querySelectorAll('[part="archive-tree-btn"]'))
+  .find((b) => b.textContent === name);
+const caret = (el, path) => Array.from(el.shadowRoot.querySelectorAll('[part="archive-caret"]'))
+  .find((b) => b.dataset.path === path);
+const bodyText = (el) => el.shadowRoot.querySelector('p')?.textContent;
+
+async function openArchive(path, manifest, attrs = {}) {
+  route(path, () => jsonResponse(manifest));
+  const el = create(attrs);
+  const loaded = eventPromise(el, 'owl-loaded');
+  el.setAttribute('src', path);
+  await loaded;
+  return el;
+}
+
+describe('owl-view archive browsing: search and sort', () => {
+  const entries = [
+    { id: '1', path: 'docs/readme.md', size: 300, modified: '2026-12-30 10:00:00', format: 'md', ir: 'e/1.json' },
+    { id: '2', path: 'docs/报告.docx', size: 900, modified: '2026-12-28 09:00:00', format: 'docx', ir: 'e/2.json' },
+    { id: '3', path: 'src/main.go', size: 100, modified: '2026-12-31 08:00:00', format: 'txt', ir: 'e/3.json' },
+    { id: '4', path: 'src/README.txt', size: 500, modified: '2026-12-29 08:00:00', format: 'txt', ir: 'e/4.json' },
+    { id: '5', path: 'docs/images/', is_dir: true, modified: '2026-12-27 08:00:00' },
+  ];
+  const manifest = { kind: 'owl-archive-manifest', schema: 1, name: 'sort.zip', format: 'zip', entries };
+  const search = (el, value) => {
+    const input = el.shadowRoot.querySelector('input[part="archive-search"]');
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  };
+  const sort = (el, value) => {
+    const select = el.shadowRoot.querySelector('select[part="archive-sort"]');
+    select.value = value;
+    select.dispatchEvent(new Event('change'));
+  };
+
+  beforeEach(() => {
+    for (const i of [1, 2, 3, 4]) route(`/e/${i}.json`, () => jsonResponse(irDoc(`FILE ${i}`, { name: `f${i}` })));
+  });
+
+  it('searches the whole archive flat with folder paths, and restores the folder when cleared', async () => {
+    const el = await openArchive('/archive.json', manifest);
+    expect(names(el)).toEqual(['docs', 'src']);
+
+    search(el, 'readme');
+    expect(names(el)).toEqual(['readme.md', 'README.txt']);
+    expect(rowByName(el, 'readme.md').querySelector('[part="archive-path"]').textContent).toBe('docs/');
+    expect(rowByName(el, 'README.txt').querySelector('[part="archive-path"]').textContent).toBe('src/');
+    expect(el.shadowRoot.querySelector('[part="archive-count"]').textContent).toBe('2 matches');
+    expect(crumbs(el)).toEqual(['sort.zip', 'Search: readme']);
+    expect(el.shadowRoot.querySelector('button[part="archive-up"]')).toBeNull();
+    expect(calls).toHaveLength(1); // filtering stays local
+
+    // A hit opens in preview; Back returns to the search results with the hit marked.
+    rowByName(el, 'README.txt').click();
+    await waitFor(() => bodyText(el) === 'FILE 4');
+    el.shadowRoot.querySelector('button[part="back"]').click();
+    await waitFor(() => rowByName(el, 'README.txt'));
+    expect(names(el)).toEqual(['readme.md', 'README.txt']);
+    expect(rowByName(el, 'README.txt').dataset.selected).toBe('true');
+
+    clickBreadcrumb(el, 'sort.zip');
+    await waitFor(() => names(el).includes('src'));
+    expect(el.shadowRoot.querySelector('input[part="archive-search"]').value).toBe('');
+    expect(names(el)).toEqual(['docs', 'src']);
+    expect(el.shadowRoot.querySelector('[part="archive-count"]').textContent).toBe('2 items');
+
+    search(el, 'nothing-matches');
+    expect(el.shadowRoot.querySelector('[part="archive-empty"]').textContent).toBe('No matches');
+    expect(el.shadowRoot.querySelector('[part="archive-count"]').textContent).toBe('0 matches');
+  });
+
+  it('sorts by size, name and date with a direction toggle while folders stay first', async () => {
+    const el = await openArchive('/archive.json', manifest);
+    const direction = () => el.shadowRoot.querySelector('button[part="archive-sort-dir"]');
+    rowByName(el, 'docs').click();
+    await waitFor(() => rowByName(el, '报告.docx'));
+    expect(names(el)).toEqual(['images', 'readme.md', '报告.docx']); // manifest order by default
+    expect(direction().disabled).toBe(true);
+
+    sort(el, 'size'); // 300 B then 900 B ascending happens to match the manifest order
+    await waitFor(() => !direction().disabled);
+    expect(names(el)).toEqual(['images', 'readme.md', '报告.docx']);
+    direction().click();
+    await waitFor(() => names(el)[1] === '报告.docx');
+    expect(names(el)).toEqual(['images', '报告.docx', 'readme.md']); // 900 B first descending
+
+    sort(el, 'name'); // still descending: 报告.docx sorts after readme.md
+    await waitFor(() => direction().textContent === '↓');
+    expect(names(el)).toEqual(['images', '报告.docx', 'readme.md']);
+    direction().click();
+    await waitFor(() => names(el)[1] === 'readme.md');
+    expect(names(el)).toEqual(['images', 'readme.md', '报告.docx']);
+
+    sort(el, 'modified'); // ascending: 12-28 before 12-30
+    await waitFor(() => names(el)[1] === '报告.docx');
+    expect(names(el)).toEqual(['images', '报告.docx', 'readme.md']);
+    direction().click();
+    await waitFor(() => names(el)[1] === 'readme.md');
+    expect(names(el)).toEqual(['images', 'readme.md', '报告.docx']);
+
+    // Folders sort too: back at the root, name descending puts src before docs.
+    sort(el, 'name');
+    await waitFor(() => direction().textContent === '↓');
+    clickBreadcrumb(el, 'sort.zip');
+    await waitFor(() => names(el).includes('src'));
+    expect(names(el)).toEqual(['src', 'docs']);
+  });
+});
+
+describe('owl-view archive browsing: folder tree and layouts', () => {
+  const entries = [
+    { id: '1', path: 'a/x/deep/file.txt', format: 'txt', ir: 'e/1.json' },
+    { id: '2', path: 'a/y/other.txt', format: 'txt', ir: 'e/2.json' },
+    { id: '3', path: 'b/top.txt', format: 'txt', ir: 'e/3.json' },
+  ];
+  const manifest = { kind: 'owl-archive-manifest', schema: 1, name: 'tree.zip', format: 'zip', entries };
+
+  beforeEach(() => {
+    for (const i of [1, 2, 3]) route(`/e/${i}.json`, () => jsonResponse(irDoc(`FILE ${i}`, { name: `f${i}` })));
+  });
+
+  it('pages between listing and tree on narrow elements; folders collapse and ancestors stay expanded', async () => {
+    const el = await openArchive('/archive.json', manifest);
+    expect(el.shadowRoot.querySelector('[part="doc"]').dataset.layout).toBe('single');
+    expect(el.shadowRoot.querySelector('[part="archive-side"]')).toBeNull();
+    expect(el.shadowRoot.querySelector('[part="archive-tree"]')).toBeNull();
+    expect(names(el)).toEqual(['a', 'b']);
+    expect(el.shadowRoot.querySelector('button[part="archive-tree-toggle"]').textContent).toBe('Folders');
+
+    el.shadowRoot.querySelector('button[part="archive-tree-toggle"]').click();
+    await waitFor(() => el.shadowRoot.querySelector('[part="archive-tree"]'));
+    expect(el.shadowRoot.querySelector('[part="archive-list"]')).toBeNull();
+    expect(el.shadowRoot.querySelector('button[part="archive-tree-toggle"]').textContent).toBe('Files');
+    expect(treeNames(el)).toEqual(['a', 'x', 'deep', 'y', 'b']);
+
+    caret(el, 'a').click();
+    expect(treeNames(el)).toEqual(['a', 'b']);
+    expect(caret(el, 'a').textContent).toBe('▸');
+    caret(el, 'a').click();
+    expect(treeNames(el)).toEqual(['a', 'x', 'deep', 'y', 'b']);
+    caret(el, 'a/x').click(); // collapse x only
+    expect(treeNames(el)).toEqual(['a', 'x', 'y', 'b']);
+
+    // Back on the listing page, walk down to a/x/deep; the tree re-expands the ancestors.
+    el.shadowRoot.querySelector('button[part="archive-tree-toggle"]').click();
+    await waitFor(() => rowByName(el, 'a'));
+    for (const folder of ['a', 'x', 'deep']) {
+      rowByName(el, folder).click();
+      await waitFor(() => crumbs(el)[crumbs(el).length - 1] === folder);
+    }
+    expect(names(el)).toEqual(['file.txt']);
+    el.shadowRoot.querySelector('button[part="archive-tree-toggle"]').click();
+    await waitFor(() => el.shadowRoot.querySelector('[part="archive-tree"]'));
+    expect(treeNames(el)).toEqual(['a', 'x', 'deep', 'y', 'b']);
+    expect(treeButton(el, 'deep').getAttribute('aria-current')).toBe('true');
+
+    // Picking a folder in the tree returns to the listing page in that folder.
+    treeButton(el, 'y').click();
+    await waitFor(() => rowByName(el, 'other.txt'));
+    expect(el.shadowRoot.querySelector('[part="archive-tree"]')).toBeNull();
+    expect(crumbs(el)).toEqual(['tree.zip', 'a', 'y']);
+  });
+
+  it('keeps the sidebar beside the listing and entry previews on wide elements and navigates from it', async () => {
+    const el = create();
+    el.getBoundingClientRect = () => ({ width: 900, height: 600 });
+    route('/archive.json', () => jsonResponse(manifest));
+    const loaded = eventPromise(el, 'owl-loaded');
+    el.setAttribute('src', '/archive.json');
+    await loaded;
+    expect(el.shadowRoot.querySelector('[part="doc"]').dataset.layout).toBe('split');
+    expect(el.shadowRoot.querySelector('[part="archive-side"]')).toBeTruthy();
+    expect(el.shadowRoot.querySelector('button[part="archive-tree-toggle"]')).toBeNull();
+    expect(treeNames(el)).toEqual(['a', 'x', 'deep', 'y', 'b']);
+    expect(names(el)).toEqual(['a', 'b']);
+
+    treeButton(el, 'x').click();
+    await waitFor(() => rowByName(el, 'deep'));
+    expect(treeButton(el, 'x').getAttribute('aria-current')).toBe('true');
+    expect(crumbs(el)).toEqual(['tree.zip', 'a', 'x']);
+    treeButton(el, 'deep').click();
+    await waitFor(() => rowByName(el, 'file.txt'));
+
+    // The entry preview renders in the right pane; the sidebar stays.
+    rowByName(el, 'file.txt').click();
+    await waitFor(() => bodyText(el) === 'FILE 1');
+    expect(el.shadowRoot.querySelector('[part="archive-side"]')).toBeTruthy();
+    expect(el.shadowRoot.querySelector('[part="archive-frame"] [part="archive-main"] [part="doc"]')).toBeTruthy();
+    expect(treeButton(el, 'deep').getAttribute('aria-current')).toBe('true');
+
+    // Searching from the sidebar leaves the preview and shows the results.
+    const input = el.shadowRoot.querySelector('input[part="archive-search"]');
+    input.value = 'other';
+    input.dispatchEvent(new Event('input'));
+    await waitFor(() => rowByName(el, 'other.txt'));
+    expect(names(el)).toEqual(['other.txt']);
+    expect(el.shadowRoot.querySelector('button[part="back"]')).toBeNull();
+    expect(el.shadowRoot.querySelector('[part="doc"]').dataset.layout).toBe('split');
+    expect([el, el.shadowRoot.querySelector('input[part="archive-search"]')]).toContain(document.activeElement);
+
+    // Crossing the width threshold re-renders in the single-page layout with state kept.
+    el.getBoundingClientRect = () => ({ width: 480, height: 600 });
+    el._syncArchiveLayout();
+    await waitFor(() => el.shadowRoot.querySelector('[part="doc"]').dataset.layout === 'single');
+    expect(el.shadowRoot.querySelector('[part="archive-side"]')).toBeNull();
+    expect(names(el)).toEqual(['other.txt']);
+    expect(el.shadowRoot.querySelector('input[part="archive-search"]').value).toBe('other');
+  });
+});
+
+describe('owl-view archive browsing: previous/next, preview cache and nested archives', () => {
+  const manifest = {
+    kind: 'owl-archive-manifest', schema: 1, name: 'outer.zip', format: 'zip',
+    entries: [
+      { id: 'n1', path: 'inner.zip', format: 'zip', size: 2000, ir: 'nested/manifest.json' },
+      { id: 'a1', path: 'a.txt', format: 'txt', ir: 'e/a.json' },
+      { id: 'a2', path: 'b.txt', format: 'txt', ir: 'e/b.json' },
+      { id: 'x1', path: 'locked.txt', status: 'encrypted' },
+      { id: 'a3', path: 'c.txt', format: 'txt', ir: 'e/c.json' },
+    ],
+  };
+
+  beforeEach(() => {
+    route('/e/a.json', () => jsonResponse(irDoc('FILE A', { name: 'a.txt' })));
+    route('/e/b.json', () => jsonResponse(irDoc('FILE B', { name: 'b.txt' })));
+    route('/e/c.json', () => jsonResponse(irDoc('FILE C', { name: 'c.txt' })));
+    route('/nested/manifest.json', () => jsonResponse({
+      kind: 'owl-archive-manifest', schema: 1, name: 'inner.zip', format: 'zip',
+      entries: [
+        { id: 'i1', path: 'inner/one.txt', format: 'txt', ir: 'one.json' },
+        { id: 'i2', path: 'inner/two.txt', format: 'txt', ir: 'two.json' },
+      ],
+    }));
+    route('/nested/one.json', () => jsonResponse(irDoc('NESTED ONE', { name: 'one.txt' })));
+    route('/nested/two.json', () => jsonResponse(irDoc('NESTED TWO', { name: 'two.txt' })));
+  });
+
+  it('moves previous/next through the openable entries in display order and caches previews', async () => {
+    const el = await openArchive('/archive.json', manifest);
+    rowByName(el, 'a.txt').click();
+    await waitFor(() => bodyText(el) === 'FILE A');
+    const prev = () => el.shadowRoot.querySelector('button[part="prev"]');
+    const next = () => el.shadowRoot.querySelector('button[part="next"]');
+    expect(prev().disabled).toBe(false);
+    expect(prev().title).toBe('inner.zip');
+    expect(next().title).toBe('b.txt');
+
+    next().click();
+    await waitFor(() => bodyText(el) === 'FILE B');
+    expect(el.shadowRoot.querySelector('span[part="doc-name"]').textContent).toBe('b.txt');
+    next().click(); // the encrypted entry is skipped
+    await waitFor(() => bodyText(el) === 'FILE C');
+    expect(next().disabled).toBe(true);
+    prev().click();
+    await waitFor(() => bodyText(el) === 'FILE B');
+    expect(calls.filter((c) => c.path === '/e/b.json')).toHaveLength(1); // cached: no refetch
+
+    el.shadowRoot.querySelector('button[part="back"]').click();
+    await waitFor(() => rowByName(el, 'b.txt'));
+    expect(rowByName(el, 'b.txt').dataset.selected).toBe('true');
+    rowByName(el, 'c.txt').click();
+    await waitFor(() => bodyText(el) === 'FILE C');
+    expect(calls.filter((c) => c.path === '/e/c.json')).toHaveLength(1);
+
+    // A new src (another archive version) starts a fresh cache.
+    route('/archive2.json', () => jsonResponse({ ...manifest, name: 'outer-v2.zip' }));
+    const reloaded = eventPromise(el, 'owl-loaded');
+    el.setAttribute('src', '/archive2.json');
+    await reloaded;
+    expect(el.shadowRoot.querySelector('span[part="doc-name"]').textContent).toBe('outer-v2.zip');
+    rowByName(el, 'c.txt').click();
+    await waitFor(() => bodyText(el) === 'FILE C');
+    expect(calls.filter((c) => c.path === '/e/c.json')).toHaveLength(2);
+  });
+
+  it('opens a nested archive from an entry and unwinds Back one level at a time', async () => {
+    const el = await openArchive('/archive.json', manifest);
+    rowByName(el, 'inner.zip').click();
+    await waitFor(() => rowByName(el, 'inner'));
+    expect(el.shadowRoot.querySelector('span[part="badge"]').textContent).toBe('ZIP');
+    expect(el.shadowRoot.querySelector('span[part="doc-name"]').textContent).toBe('inner.zip');
+    expect(crumbs(el)).toEqual(['inner.zip']);
+
+    rowByName(el, 'inner').click();
+    await waitFor(() => rowByName(el, 'one.txt'));
+    rowByName(el, 'one.txt').click();
+    await waitFor(() => bodyText(el) === 'NESTED ONE');
+
+    el.shadowRoot.querySelector('button[part="back"]').click();
+    await waitFor(() => rowByName(el, 'one.txt'));
+    expect(crumbs(el)).toEqual(['inner.zip', 'inner']);
+    expect(rowByName(el, 'one.txt').dataset.selected).toBe('true');
+
+    el.shadowRoot.querySelector('button[part="back"]').click();
+    await waitFor(() => rowByName(el, 'inner.zip'));
+    expect(crumbs(el)).toEqual(['outer.zip']);
+    expect(rowByName(el, 'inner.zip').dataset.selected).toBe('true');
+    expect(el.shadowRoot.querySelector('button[part="back"]')).toBeNull(); // top-level listing
+
+    // Reopening the entry reuses the cached nested listing (fetched once), as
+    // it was left: the inner folder with its selection.
+    rowByName(el, 'inner.zip').click();
+    await waitFor(() => rowByName(el, 'one.txt'));
+    expect(crumbs(el)).toEqual(['inner.zip', 'inner']);
+    expect(rowByName(el, 'one.txt').dataset.selected).toBe('true');
+    expect(calls.filter((c) => c.path === '/nested/manifest.json')).toHaveLength(1);
+    expect(calls.filter((c) => c.path === '/nested/one.json')).toHaveLength(1);
+  });
+});

@@ -143,6 +143,61 @@ describe('resolvePreviewManifest', () => {
   });
 });
 
+describe('owl-preview-manifest attachments', () => {
+  it('normalizes attachment entries with the archive entry rules (name alias, relative URLs, ids)', () => {
+    const resolved = resolvePreviewManifest({
+      kind: 'owl-preview-manifest', schema: 1, name: '季度邮件.eml', format: 'eml',
+      ir: 'body.json',
+      attachments: [
+        {
+          id: 1, name: '报价单.pdf', size: 2048, modified: '2026-12-30 09:00:00', mime: 'application/pdf',
+          original: 'attachments/1/raw', ir: 'attachments/1/ir.json',
+        },
+        { id: 2, path: 'data/表格.xlsx', preview: 'attachments/2/ir.json' },
+        { name: '机密.txt', status: 'encrypted' },
+        null,
+      ],
+    }, 'https://x.test/mail/preview.json');
+    expect(resolved.attachments).toHaveLength(3);
+    expect(resolved.attachments[0]).toMatchObject({
+      id: '1', path: '报价单.pdf', format: 'pdf', size: 2048, modified: '2026-12-30 09:00:00',
+      mime: 'application/pdf', encrypted: false, status: '',
+      original: 'https://x.test/mail/attachments/1/raw', ir: 'https://x.test/mail/attachments/1/ir.json',
+    });
+    // path wins over name; the early-draft `preview` alias feeds `ir`
+    expect(resolved.attachments[1]).toMatchObject({
+      id: '2', path: 'data/表格.xlsx', format: 'xlsx',
+      original: '', ir: 'https://x.test/mail/attachments/2/ir.json',
+    });
+    expect(resolved.attachments[2]).toMatchObject({
+      id: '3', path: '机密.txt', format: 'txt', encrypted: true, status: 'encrypted', ir: '', original: '',
+    });
+  });
+
+  it('drops non-web attachment schemes and defaults to an empty list', () => {
+    const resolved = resolvePreviewManifest({
+      kind: 'owl-preview-manifest', format: 'eml',
+      attachments: [{ id: 'a', name: 'x.html', ir: 'javascript:alert(1)', original: 'data:text/html,hi' }],
+    }, 'https://x.test/p.json');
+    expect(resolved.attachments[0].ir).toBe('');
+    expect(resolved.attachments[0].original).toBe('');
+    expect(resolvePreviewManifest({ kind: 'owl-preview-manifest', format: 'eml' }, 'https://x.test/p.json').attachments)
+      .toEqual([]);
+  });
+});
+
+describe('resolvePreviewPlan: archives', () => {
+  it('previews archives as their file listing and maps archive MIME types', () => {
+    expect(resolvePreviewPlan({ format: 'zip', hasIR: true })).toMatchObject({
+      category: 'archive', mode: 'ir', originalKind: null, labels: { original: 'Original', ir: 'Files' },
+    });
+    expect(resolvePreviewPlan({ mime: 'application/x-tar', hasIR: true })).toMatchObject({ format: 'tar', category: 'archive' });
+    expect(resolvePreviewPlan({ mime: 'application/x-7z-compressed', hasIR: true }).format).toBe('7z');
+    // A raw archive has no browser preview: only the listing (ir) mode exists.
+    expect(resolvePreviewPlan({ format: 'zip', hasOriginal: true, hasIR: true }).modes).toEqual(['ir']);
+  });
+});
+
 describe('decodeText', () => {
   it('strips a UTF-8 BOM and decodes UTF-16 with a BOM', () => {
     expect(decodeText(new Uint8Array([0xEF, 0xBB, 0xBF, 0x68, 0x69]))).toBe('hi');

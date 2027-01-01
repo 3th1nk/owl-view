@@ -1,0 +1,59 @@
+From: =?utf-8?b?6YeH6LSt6YOo?= <purchase@example.com>
+To: =?utf-8?b?6LSi5Yqh6YOo?= <finance@example.com>
+Subject: =?utf-8?b?5a2j5bqm6YeH6LSt5oql5Lu35LiO6LWE5paZ5b2S5qGj?=
+Date: Fri, 01 Jan 2027 10:50:13 +0800
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============2584645757323906025=="
+
+--===============2584645757323906025==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: base64
+
+5ZCE5L2N5aW977yaCgrpmYTku7bmmK/mnKzlraPluqbnmoTph4fotK3miqXku7fljZXjgIHorr7l
+pIflpJbop4Llm77vvIzku6Xlj4rljoblj7LotYTmlpnljovnvKnljIXvvIzor7fmn6XmlLbjgIIK
+CuaKpeS7t+WNleS4uue6r+aWh+acrO+8jOWkluinguWbvuS4uiBQTkfvvIzljovnvKnljIXlhoXl
+kKvor7TmmI7mlofmoaPkuI7ml6Xlv5fjgIIKCumHh+i0remDqAo=
+
+--===============2584645757323906025==
+Content-Type: text/plain
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment;
+ filename*=utf-8''%E6%8A%A5%E4%BB%B7%E5%8D%95.txt
+MIME-Version: 1.0
+
+5oql5Lu35Y2VCgrlk4HlkI0gICAgICAgIOaVsOmHjyAgICDljZXku7cgICAgICDph5Hpop0K5omr
+5o+P5LuqIEE0ICAgMiAgICAgIDEsMjAwICAgICAyLDQwMAroo4XorqLmnLogICAgICAxICAgICAg
+MzYwICAgICAgIDM2MArlkIjorqEgICAgICAgICAgICAgICAgICAgICAgICAgICAyLDc2MAo=
+
+--===============2584645757323906025==
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="logo.png"
+MIME-Version: 1.0
+
+iVBORw0KGgoAAAANSUhEUgAAAUAAAACMCAIAAACCr+eGAAABSUlEQVR42u3TAQkAMAgAQRuty8IZ
+zQBLsAhaQzi4BA8f5yawVEgABgYMDBgYDAwYGDAwYGAwMGBgwMBgYMDAgIEBA4OBAQMDBgYMDAYG
+DAwYGAwMGBgwMGBgMDBgYMDAgIHBwICBAQODgQEDAwYGDAwGBgwMGBgMrAIYGDAwYGAwMGBgwMCA
+gcHAgIEBA4OBAQMDBgYMDAYGDAwYGDAwGBgwMGBgMDBgYMDAgIHBwICBAQMDM3C9DyxlYDAwYGDA
+wGBgwMCAgQEDg4EBAwMGBgMDBgYMDBgYDAwYGDAwYGAwMGBgwMBgYMDAgIEBA4OBAQMDBgYMDAYG
+DAwYGAwMGBgwMGBgMDBgYMDAYGAVwMCAgQEDg4EBAwMGBgwMBgYMDBgYDAwYGDAwYGAwMGBgwMCA
+gcHAgIEBA4OBAQMDBgYMDAYGDAwYGBgNIcXbqpzpxH4AAAAASUVORK5CYII=
+
+--===============2584645757323906025==
+Content-Type: application/zip
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="inner.zip"
+MIME-Version: 1.0
+
+UEsDBBQAAAgIAEZWIV4fc3POZAAAAGwAAAAJAAAA6K+05piOLm1kU1Z42tf2tH/Ti60tz6bNfLF+
+y7MZfVxcL/bPfDZj/dO+7ud7Vj7taX3a1vp8VgtE8tm09mcLFz9uaOLi0lV4NnXDs951LxaueL9n
+FoStV5FTXAGSmb706f7pIGEwQ6+kooQLAFBLAwQUAAAICABGViFe6jd3EToAAAA8AAAACwAAAOaV
+sOaNri54bHN4BcFBDoAwCATAu6/Yoz6rthtLSsAA0fh7Z25tndN1MPB6rNN9gVbxYU8SNQljFgda
+9CkPoZIldh3bD1BLAwQUAAAICABGViFemZKR3zcAAABBAAAAEQAAAOaXpeW/ly/ml6Xlv5cudHh0
+MzIwMtM1NNI1NlDw9HPzV0itKMgvKlFIy8zLLM5ITeEygskbQuQTi5IzMstSFcpSizLTMoEKAFBL
+AQIUAxQAAAgIAEZWIV4fc3POZAAAAGwAAAAJAAAAAAAAAAAAAACAAQAAAADor7TmmI4ubWRQSwEC
+FAMUAAAICABGViFe6jd3EToAAAA8AAAACwAAAAAAAAAAAAAAgAGLAAAA5pWw5o2uLnhsc3hQSwEC
+FAMUAAAICABGViFemZKR3zcAAABBAAAAEQAAAAAAAAAAAAAAgAHuAAAA5pel5b+XL+aXpeW/ly50
+eHRQSwUGAAAAAAMAAwCvAAAAVAEAAAAA
+
+--===============2584645757323906025==--

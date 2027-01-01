@@ -131,9 +131,10 @@ document.querySelector('owl-view').setData(irDocument);
 Events: `owl-loaded` carries `{ src, mode, format }` (plus `manifest: true`
 for slice-manifest modes or `archive: true` for archive manifests) and
 `owl-error` carries `{ src, error }` (with `index` for a failed slice and
-`entry` for an archive entry failure); slice-manifest mode adds `owl-slice` on
-every tab/pager activation (`{ index, entry }`), archive mode adds `owl-entry`
-when a file preview is opened (`{ entry }`).
+`entry` for an archive entry or attachment failure); slice-manifest mode adds
+`owl-slice` on every tab/pager activation (`{ index, entry }`), archive mode
+and attachment lists add `owl-entry` when a file or attachment preview is
+opened (`{ entry }`).
 
 ## Manifest protocols
 
@@ -142,7 +143,7 @@ dispatched by structure when `src` is loaded without `format`:
 
 | kind | Producer | Purpose | Payload/link fields |
 |---|---|---|---|
-| `owl-preview-manifest` | host | single-file dual source (original + IR) | `original` / `ir` URLs |
+| `owl-preview-manifest` | host | single-file dual source (original + IR) with optional embedded-file list | `original` / `ir` URLs; optional `attachments[]` in the archive entry vocabulary |
 | `owl-archive-manifest` | host | archive directory listing with on-demand entry previews | per entry: `original` / `ir` (optional) |
 | `owl-slice-manifest` | owl core (`owl -format json-slices`, `owl.StreamSlices`) | sharded IR for one document (sheets/slides/pages/chapters/...) | `entries[].file` IR files |
 
@@ -156,6 +157,8 @@ resolution, the `http(s):`/`blob:` URL allowlist, and the source-field
 vocabulary (`original` / `ir`). Multiword wire fields follow owl's JSON
 casing (`is_dir`, `compressed_size`); the camelCase/early-draft aliases
 `isDir`, `compressedSize` and `preview` are accepted for archive entries.
+
+Attachments stay inside the preview manifest instead of becoming a fourth kind: they describe the parts of one file, exactly like `original`/`ir` describe its sources, and they reuse the archive entry vocabulary (`id`, `name`, `size`, `modified`, `format`/`mime`, `original`, `ir`, `encrypted`, `status`, `error`), so the same row rendering, status chips and on-demand preview pipeline serve both.
 
 ## Preview modes and sources
 
@@ -175,6 +178,7 @@ a different mode than the one requested.
 | HTML | IR, else source text | Source / Content | `<pre>` source text (never rendered markup) |
 | CSV / TSV | IR, else source text | Source / Table | `<pre>` source text |
 | JSON / XML / YAML / TOML | source text | Source / Content | `<pre>` source text |
+| Archives (ZIP/TAR/GZ/BZ2/XZ/7z/RAR) | IR (the file listing) | Original / Files | not supported |
 | Office / OFD / EPUB / RTF / EML / MSG | IR | — | not supported |
 
 Three input shapes:
@@ -229,7 +233,29 @@ Migration note: early 0.1.x drafts named this mode `content`; the canonical
 value is now `ir` (matching the manifest `ir` field). Consequently
 `resolvePreviewPlan` accepts `hasIR` (not `hasContent`) and returns
 `mode`/`modes` values `original`/`ir`, `labels.ir`, and `category` from
-`pdf|image|markdown|html|csv|text|data|ir|unknown`.
+`pdf|image|markdown|html|csv|text|data|archive|ir|unknown`.
+
+### Attachments (preview manifest `attachments`)
+
+Mail attachments and PDF embedded files list below the document body when the preview manifest carries an `attachments` array; nothing is fetched for them until one is opened, and the host maps each entry to owl's attachment API (`owl.OpenAttachments` → `Attachments.List` / `Read` / `Parse` with the same 1-based ID):
+
+```json
+{
+  "kind": "owl-preview-manifest",
+  "schema": 1,
+  "name": "季度邮件.eml",
+  "format": "eml",
+  "ir": "body.json",
+  "attachments": [
+    { "id": "1", "name": "报价单.pdf", "size": 1837200, "modified": "2026-12-30 09:00:00", "format": "pdf", "original": "attachments/1/raw", "ir": "attachments/1/ir.json" },
+    { "id": "2", "name": "转发邮件.eml", "size": 4096, "format": "eml", "ir": "attachments/2/preview.json" },
+    { "id": "3", "name": "附件包.zip", "size": 20480, "format": "zip", "ir": "attachments/3/manifest.json" },
+    { "id": "4", "name": "机密.xlsx", "status": "encrypted" }
+  ]
+}
+```
+
+Attachment entries use the archive entry rules (`name` stands in for `path`, URLs resolve relative to the manifest response URL and only `http(s):`/`blob:` pass, entries without `ir`/`original` stay listed but disabled with their status chip). The panel header toggles it collapsed without re-rendering the body. Opening an attachment previews it through the same pipeline as an archive entry — format-appropriate auto selection, mode toggles when both sources exist, previous/next through the listed attachments — with **Back** returning to the document at the same scroll position and the row marked; loaded previews are cached per document. An attachment `ir` URL may return another preview manifest (a forwarded mail with its own attachments) or an archive manifest (a ZIP attachment), so nested paths unwind one level at a time with **Back**.
 
 ## Archive browsing (owl-archive-manifest)
 
@@ -274,31 +300,17 @@ a "No preview" chip — one broken entry never blocks browsing the rest.
 
 How it behaves:
 
-- **Listing**: folders render before files (manifest order within each group);
-  implicit parent folders are created from paths, explicit empty folders stay
-  visible, and duplicate file names remain separate rows keyed by entry ID.
-  Each file row shows its name, format chip, status chip and size/modified
-  metadata; `archive-count` reports the current directory's item count.
-- **Navigation**: breadcrumb buttons and an up button move between folders.
-  An empty directory (or archive) shows `Empty folder` / `Empty archive`.
-- **On-demand preview**: clicking a file fetches its `ir` URL (an owl IR
-  document or slice manifest — slices and media resolve from that response
-  URL) or uses `original` when only raw bytes are provided. Entries reuse the
-  full preview-mode pipeline, including format-appropriate auto selection and
-  mode toggles when both `original` and `ir` are present.
-- **Back and state**: entry previews get a toolbar **Back** button (or a
-  fallback bar with `no-toolbar`). Going back restores the directory,
-  selected row and scroll position. Changing `src` starts a new archive.
-- **Cancellation**: leaving a preview or switching files aborts in-flight
-  fetches and ignores late responses, so a slow earlier entry cannot overwrite
-  the current view. Preview failures render an error view with the Back
-  button and dispatch `owl-error` with `detail.entry`.
+- **Listing**: folders render before files (manifest order within each group by default); implicit parent folders are created from paths, explicit empty folders stay visible, and duplicate file names remain separate rows keyed by entry ID. Each file row shows its name, format chip, status chip and size/modified metadata; `archive-count` reports the current directory's item count.
+- **Sort**: the sort select (`archive-sort`) orders files and folders by name, size or date, the arrow button (`archive-sort-dir`) flips the direction, and `Default` returns to manifest order; the folder tree follows the same order.
+- **Search**: the search box (`archive-search`) filters the whole archive flat — case-insensitive substring on the full path — and lists the matches with their folder path next to the name (`archive-path`), a `Search: …` breadcrumb and a match count; picking the archive-name breadcrumb clears the search. Filtering is local: nothing is fetched, and the search box is never rebuilt while typing, so IME composition is not interrupted.
+- **Navigation**: breadcrumb buttons, an up button and the collapsible folder tree (`archive-tree`, folders only, the current folder marked, ancestors kept expanded) move between folders. An empty directory (or archive) shows `Empty folder` / `Empty archive`; a search without hits shows `No matches`.
+- **Layout**: elements at least 720px wide render a split view — sidebar (search, sort, tree) beside the listing — and keep that sidebar while an entry preview occupies the right pane, so a folder click or a search returns to the listing directly. Narrower elements render one page at a time with a `Folders` / `Files` toggle (`archive-tree-toggle`). The layout follows the element's own width, not the viewport, so a viewer embedded in a narrow pane on a wide screen still gets the single-page form.
+- **On-demand preview**: clicking a file fetches its `ir` URL or uses `original` when only raw bytes are provided. An `ir` URL may return an owl IR document, a slice manifest (slices and media resolve from that response URL), another archive manifest (a nested ZIP: its listing replaces the preview and keeps the Back button) or a preview manifest (a nested document with its own sources and attachments). Entries reuse the full preview-mode pipeline, including format-appropriate auto selection and mode toggles when both `original` and `ir` are present.
+- **Previous/next**: entry previews show `‹` / `›` toolbar buttons (`prev` / `next`, tooltip: the neighbor's name) that move through the openable files of the listing they were opened from, in display order (search results and sort included); entries without a preview source are skipped.
+- **Back and state**: entry previews and nested listings get a toolbar **Back** button (or a fallback bar with `no-toolbar`). Back unwinds one level at a time and restores the directory, selected row, scroll position and the `mode` attribute of the view it returns to. Opened previews are cached per archive session (the `src` load) and entry ID, so going back and reopening — or stepping previous/next — never refetches; changing `src` starts a new archive and a fresh cache.
+- **Cancellation**: leaving a preview or switching files aborts in-flight fetches and ignores late responses, so a slow earlier entry cannot overwrite the current view. Preview failures render an error view with the Back button and dispatch `owl-error` with `detail.entry`.
 
-All entry URLs resolve relative to the manifest response URL and are limited
-to `http(s):`/`blob:`; relative preview media/slice URLs resolve from the
-preview response URL. Archive paths are never mapped to the local filesystem
-by owl-view, and archive HTML is previewed through owl IR (or source text for
-`original`), never executed in the page.
+All entry URLs resolve relative to the manifest response URL and are limited to `http(s):`/`blob:`; relative preview media/slice URLs resolve from the preview response URL. Archive paths are never mapped to the local filesystem by owl-view, and archive HTML is previewed through owl IR (or source text for `original`), never executed in the page.
 
 ## Preview chrome
 
@@ -327,19 +339,19 @@ content embedding, add the `no-toolbar` attribute and build your own chrome.
 - **Navigation**: slide decks flip one slide per page (`‹ n/N ›` pager);
   workbooks show Excel-style sheet tabs (real worksheet names) and flip one
   worksheet per page; flow documents render continuously without navigation;
-  archives navigate folders with a breadcrumb bar and entry previews add a
-  Back button.
+  archives navigate folders with a breadcrumb bar, a folder tree and search,
+  and entry previews add Back plus previous/next file buttons.
 - **Keyboard**: when the element has focus — `←`/`→`, `PageUp`/`PageDown`,
   `Home`/`End` switch pages or worksheets.
 - A loading notice is shown while the IR is being fetched.
 
 Theming hooks: `part="toolbar"`, `badge`, `doc-name`, `mode`, `mode-btn`,
-`back`, `tool`, `actions`, `zoom-slider`, `zoom-input`, `tabs`, `tab`, `page`,
+`back`, `prev`, `next`, `tool`, `actions`, `zoom-slider`, `zoom-input`, `tabs`, `tab`, `page`,
 `pager`, `pager-btn`, `pager-status`, `loading`, `error`, `original`,
-`original-text`, `original-image`, `original-pdf`, `archive-bar`,
-`archive-up`, `breadcrumb`, `breadcrumb-btn`, `archive-count`, `archive-list`,
+`original-text`, `original-image`, `original-pdf`, `archive-bar`, `archive-tree-toggle`,
+`archive-up`, `breadcrumb`, `breadcrumb-btn`, `archive-count`, `archive-frame`, `archive-side`, `archive-tools`, `archive-search`, `archive-sort`, `archive-sort-dir`, `archive-tree`, `archive-tree-btn`, `archive-caret`, `archive-main`, `archive-page`, `archive-list`, `archive-path`,
 `archive-row`, `archive-name`, `archive-icon`, `archive-format`,
-`archive-status`, `archive-meta`, `archive-empty`, plus the content parts
+`archive-status`, `archive-meta`, `archive-empty`, `attachments`, `attachments-toggle`, `attachments-list`, plus the content parts
 below. Paged documents
 render as a fixed-height preview viewport (`height: var(--owl-height,
 70vh)`, overridable): the toolbar and the navigation pin to the top and

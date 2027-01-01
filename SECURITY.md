@@ -22,10 +22,7 @@ security posture is part of the design contract:
   originals load in the browser's native viewer through a plain `<iframe>`:
   the host must ensure the `original` URL serves the declared document type
   and never untrusted HTML.
-- Archive manifests (`owl-archive-manifest`): entry paths are display labels
-  only and are never mapped to the local filesystem; entry IDs stay opaque;
-  entry `ir`/`original` URLs (alias `preview` for `ir`) are restricted to
-  `http(s):`/`blob:` and resolved through the same preview/original pipelines
+- Archive manifests (`owl-archive-manifest`), preview-manifest `attachments` and nested manifests (an entry or attachment `ir` URL may return another archive or preview manifest): entry paths and names are display labels only and are never mapped to the local filesystem; entry IDs stay opaque; every entry/attachment `ir`/`original` URL (alias `preview` for `ir`) is restricted to `http(s):`/`blob:` and resolved through the same preview/original pipelines
   above. The host owns archive access control and serves only URLs appropriate
   for the current user.
 

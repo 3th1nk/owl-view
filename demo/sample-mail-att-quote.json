@@ -1,0 +1,57 @@
+{
+ "ext": {},
+ "format": "text",
+ "nodes": [
+  {
+   "children": [
+    1,
+    2
+   ],
+   "group": {
+    "kind": "root"
+   },
+   "id": 0,
+   "type": "group"
+  },
+  {
+   "id": 1,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "line",
+       "value": "1"
+      }
+     ]
+    }
+   ],
+   "text": "报价单",
+   "type": "text"
+  },
+  {
+   "id": 2,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "line",
+       "value": "3-6"
+      }
+     ]
+    }
+   ],
+   "text": "品名        数量    单价      金额\n扫描仪 A4   2      1,200     2,400\n装订机      1      360       360\n合计                           2,760",
+   "type": "text"
+  }
+ ],
+ "root": 0,
+ "schema": 1,
+ "source": {
+  "mime": "text/plain",
+  "name": "报价单.txt",
+  "sha256": "8ea75e3f3cbd0f4c41dbb83d12cb2cafafc9cfe3fe47f0506127b1472d92a9cc",
+  "size": 167
+ }
+}

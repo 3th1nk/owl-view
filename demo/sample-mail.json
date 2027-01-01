@@ -1,0 +1,205 @@
+{
+ "ext": {},
+ "format": "eml",
+ "media": [
+  {
+   "mime": "text/plain",
+   "name": "报价单.txt",
+   "sha256": "8ea75e3f3cbd0f4c41dbb83d12cb2cafafc9cfe3fe47f0506127b1472d92a9cc",
+   "size": 167
+  },
+  {
+   "mime": "image/png",
+   "name": "logo.png",
+   "sha256": "0457417f72a503e6d0f35a047e224b08a35959820715274b74456a2a9638f9f5",
+   "size": 386
+  },
+  {
+   "mime": "application/zip",
+   "name": "inner.zip",
+   "sha256": "6f89c9e7ec5c8b8c98422151494b8ace1b2b88f02acec70a48e3f7e2e7cc8054",
+   "size": 537
+  }
+ ],
+ "nodes": [
+  {
+   "attrs": {
+    "eml.date": "Fri, 01 Jan 2027 10:50:13 +0800",
+    "eml.from": "采购部 <purchase@example.com>",
+    "eml.mode": "text",
+    "eml.subject": "季度采购报价与资料归档",
+    "eml.to": "财务部 <finance@example.com>"
+   },
+   "children": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "group": {
+    "kind": "root"
+   },
+   "id": 0,
+   "type": "group"
+  },
+  {
+   "id": 1,
+   "layer": "body",
+   "level": 1,
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "header:Subject"
+      }
+     ]
+    }
+   ],
+   "text": "季度采购报价与资料归档",
+   "type": "title"
+  },
+  {
+   "attrs": {
+    "eml.part": "attachment"
+   },
+   "id": 2,
+   "layer": "notes",
+   "media": {
+    "index": 0
+   },
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "attachment:报价单.txt"
+      }
+     ]
+    }
+   ],
+   "text": "报价单.txt",
+   "type": "text"
+  },
+  {
+   "attrs": {
+    "eml.part": "attachment"
+   },
+   "id": 3,
+   "layer": "notes",
+   "media": {
+    "index": 1
+   },
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "attachment:logo.png"
+      }
+     ]
+    }
+   ],
+   "text": "logo.png",
+   "type": "text"
+  },
+  {
+   "attrs": {
+    "eml.part": "attachment"
+   },
+   "id": 4,
+   "layer": "notes",
+   "media": {
+    "index": 2
+   },
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "anchor",
+       "value": "attachment:inner.zip"
+      }
+     ]
+    }
+   ],
+   "text": "inner.zip",
+   "type": "text"
+  },
+  {
+   "id": 5,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "line",
+       "value": "1"
+      }
+     ]
+    }
+   ],
+   "text": "各位好：",
+   "type": "text"
+  },
+  {
+   "id": 6,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "line",
+       "value": "3"
+      }
+     ]
+    }
+   ],
+   "text": "附件是本季度的采购报价单、设备外观图，以及历史资料压缩包，请查收。",
+   "type": "text"
+  },
+  {
+   "id": 7,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "line",
+       "value": "5"
+      }
+     ]
+    }
+   ],
+   "text": "报价单为纯文本，外观图为 PNG，压缩包内含说明文档与日志。",
+   "type": "text"
+  },
+  {
+   "id": 8,
+   "layer": "body",
+   "prov": [
+    {
+     "locators": [
+      {
+       "kind": "line",
+       "value": "7"
+      }
+     ]
+    }
+   ],
+   "text": "采购部",
+   "type": "text"
+  }
+ ],
+ "root": 0,
+ "schema": 1,
+ "source": {
+  "mime": "message/rfc822",
+  "name": "sample-mail.eml",
+  "sha256": "f37b252fa78599f02e25a44aa7ec7ad27a6a8cc29e21edfa204679b621df7256",
+  "size": 2773
+ }
+}

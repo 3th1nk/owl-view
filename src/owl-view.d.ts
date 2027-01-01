@@ -40,7 +40,24 @@
 // (events: "owl-entry" per file activation, "owl-loaded"
 // with detail.archive = true; "owl-error" carries detail.entry for entry
 // failures). Returning from a preview restores the directory, selection and
-// scroll position; stale preview responses are aborted/ignored.
+// scroll position; stale preview responses are aborted/ignored. The browser
+// searches the whole archive, sorts by name/size/date, shows a collapsible
+// folder tree, moves previous/next through the listed files, caches opened
+// previews per archive session and entry ID, and follows nested archives
+// (an entry ir URL that returns another archive manifest). Elements at least
+// 720px wide render a split view (sidebar + listing/preview); narrower ones
+// page between the listing and the tree. Shadow parts for theming: back,
+// prev, next, archive-bar, archive-tree-toggle, archive-up, breadcrumb,
+// archive-count, archive-side, archive-search, archive-sort, archive-tree,
+// archive-tree-btn, archive-list, archive-row, attachments,
+// attachments-toggle, attachments-list.
+//
+// Attachments: an owl-preview-manifest may list `attachments` (mail
+// attachments, PDF embedded files) with the archive entry vocabulary. They
+// render as a collapsible panel below the document body and open through the
+// same on-demand preview with Back to the document position; an attachment
+// ir URL may itself be a preview manifest (a forwarded mail with its own
+// attachments) or an archive manifest, so nested paths unwind level by level.
 
 /** A minimal structural view of the owl IR document (unknown fields allowed). */
 export interface OwlIRDocument {
@@ -147,6 +164,8 @@ export interface OwlPreviewManifest {
   original?: string;
   /** IR or slice-manifest URL (resolved relative to the manifest response URL). */
   ir?: string;
+  /** Embedded files (mail attachments, PDF embedded files) in archive entry vocabulary; missing entries default to none. */
+  attachments?: OwlArchiveEntry[];
   [key: string]: unknown;
 }
 
@@ -164,7 +183,7 @@ export interface PreviewPlanInput {
 
 export interface PreviewPlan {
   format: string;
-  category: 'pdf' | 'image' | 'markdown' | 'html' | 'csv' | 'text' | 'data' | 'ir' | 'unknown';
+  category: 'pdf' | 'image' | 'markdown' | 'html' | 'csv' | 'text' | 'data' | 'archive' | 'ir' | 'unknown';
   originalKind: 'pdf' | 'image' | 'text' | null;
   labels: { original: string; ir: string };
   modes: ResolvedPreviewMode[];
@@ -181,14 +200,18 @@ export interface ResolvedPreviewManifest {
   size: number;
   original: string;
   ir: string;
+  /** Resolved attachment entries in manifest order; empty when the manifest lists none. */
+  attachments: ResolvedArchiveEntry[];
   raw: OwlPreviewManifest;
 }
 
-/** One entry of an archive manifest (multiword wire fields follow owl JSON snake_case). */
+/** One entry of an archive manifest or preview-manifest attachment list (multiword wire fields follow owl JSON snake_case). */
 export interface OwlArchiveEntry {
-  /** Opaque archive-scoped identity (stringified; never used as a filesystem path). */
+  /** Opaque container-scoped identity (stringified; never used as a filesystem path). Falls back to the 1-based position. */
   id?: string | number;
-  path: string;
+  /** Display path (archive) or file name (attachment); `name` stands in when `path` is missing. */
+  path?: string;
+  name?: string;
   /** Canonical directory flag; `isDir` (early-draft alias) is also accepted. */
   is_dir?: boolean;
   isDir?: boolean;
